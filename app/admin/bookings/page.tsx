@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { isAdminAuthed } from "@/lib/adminAuth";
 import EstimateCalc from "./EstimateCalc";
 import * as XLSX from "xlsx";
+import StudentIntakeExport from "@/components/StudentIntakeExport";
 import { ADMIN_BOOKING_TYPES as BOOKING_TYPES, type BookingTypeValue, isCommuteBooking, getBookingCategory } from "@/lib/bookingTypes";
 import { fmtAge, ageNum } from "@/lib/format";
 import { agencyShort, AGENCY_PRESETS } from "@/lib/agencies";
@@ -960,6 +961,7 @@ export default function AdminBookingsPage(){
       </div>
     </div>
 
+    {stuOnly&&<StudentIntakeExport students={studentsList} loading={loading}/>}
     {stuOnly?(
     <div className="main-tabs">
       <button className={`main-tab${stuView==="now"?" ac":""}`} onClick={()=>selectStudentView("now")}>{studentMode==="detail"?"학생 현황":"🏫 등원중 · 재학"}</button>

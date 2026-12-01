@@ -3,6 +3,7 @@ import { portalDb, workspaceStaffIdentity } from '@/lib/portalAuth';
 import {commentAccess,validateCommentPhotos} from '@/lib/staffCommentMedia';
 import {commentThreadContext,notifyTaskComment} from '@/lib/staffCommentThreads';
 import {answerDreamMention} from '@/lib/staffDreamReply';
+import {replyToQueuedWork} from '@/lib/staffWorkRequests';
 export const maxDuration=60;
 import {isDeepStrictEqual} from 'node:util';
 
@@ -48,6 +49,8 @@ export async function POST(req:Request){try{
  const saved=await db.from('staff_task_comments').insert({id:body.id,task_id:body.taskId,from_id:author,text,files,ts:Date.now(),parent_id:body.parentId||null,mention_ids:ctx.mentions}).select('id,task_id,from_id,text,ts,files,parent_id,mention_ids').single();
  if(saved.error)throw Error('댓글을 저장하지 못했습니다. 입력 내용은 유지됩니다.');await notifyTaskComment(db,author,saved.data,ctx);return respond(saved.data);
  async function respond(comment:NonNullable<typeof prior.data>){
+   try { const receipt=await replyToQueuedWork(db,comment);if(receipt)return NextResponse.json({comment,reply:receipt}); }
+   catch { return NextResponse.json({comment,warning:'댓글은 저장됐습니다. 작업 접수 확인이 지연되고 있습니다.'}); }
    if(!ctx.mentions.includes('system')&&ctx.parent?.from_id!=='system')return NextResponse.json({comment});
    try{return NextResponse.json({comment,reply:await answerDreamMention(db,comment)});}
    catch{return NextResponse.json({error:'질문은 저장했습니다. dream 답변을 받으려면 같은 내용으로 등록을 다시 눌러주세요.'},{status:503});}
