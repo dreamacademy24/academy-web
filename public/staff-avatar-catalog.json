@@ -133,7 +133,7 @@
     "prop": true
   },
   "seasonHat": {
-    "title": "할로윈 모자 · 머리 장식",
+    "title": "시즌 모자 · 머리 장식",
     "season": true,
     "items": {
       "none": "없음",
@@ -146,12 +146,18 @@
       "skull": "해골 머리띠",
       "spider": "거미 모자",
       "top": "마술사 모자",
-      "moon": "초승달 머리띠"
+      "moon": "초승달 머리띠",
+      "santa": "산타 모자",
+      "reindeer": "루돌프 뿔"
     },
-    "prop": true
+    "prop": true,
+    "christmas": [
+      "santa",
+      "reindeer"
+    ]
   },
   "seasonFace": {
-    "title": "할로윈 얼굴 장식",
+    "title": "시즌 얼굴 장식",
     "season": true,
     "items": {
       "none": "없음",
@@ -162,10 +168,11 @@
       "stitches": "봉제 인형 스티치",
       "pumpkinmask": "호박 가면"
     },
-    "prop": true
+    "prop": true,
+    "christmas": []
   },
   "seasonOutfit": {
-    "title": "할로윈 의상",
+    "title": "시즌 의상",
     "season": true,
     "items": {
       "none": "기본 옷 유지",
@@ -175,10 +182,11 @@
       "pumpkin": "호박 의상",
       "ghost": "유령 의상",
       "striped": "마법사 줄무늬"
-    }
+    },
+    "christmas": []
   },
   "seasonHand": {
-    "title": "할로윈 손 소품",
+    "title": "시즌 손 소품",
     "season": true,
     "items": {
       "none": "없음",
@@ -191,12 +199,16 @@
       "lantern": "호박 랜턴",
       "spellbook": "마법책",
       "skull": "해골 인형",
-      "rose": "검은 장미"
+      "rose": "검은 장미",
+      "gift": "크리스마스 선물"
     },
-    "prop": true
+    "prop": true,
+    "christmas": [
+      "gift"
+    ]
   },
   "seasonBackground": {
-    "title": "할로윈 배경 소품",
+    "title": "시즌 배경 소품",
     "season": true,
     "items": {
       "none": "없음",
@@ -211,9 +223,15 @@
       "cauldron": "마법 가마솥",
       "candles": "촛불",
       "crow": "까마귀",
-      "bones": "해골 뼈 장식"
+      "bones": "해골 뼈 장식",
+      "snowman": "눈사람",
+      "christmastree": "크리스마스 트리"
     },
-    "prop": true
+    "prop": true,
+    "christmas": [
+      "snowman",
+      "christmastree"
+    ]
   },
   "eyeColor": {
     "title": "눈동자 색",
@@ -360,4 +378,3 @@
     "prop": true
   }
 }
-

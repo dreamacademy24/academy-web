@@ -140,6 +140,9 @@ export function mount(host,config,options={}){
   else if(key==='balloons'){[-.2,0,.2].forEach((xx,i)=>{B(['#ee9bbc','#8bcbb8','#b4a0e4'][i],xx,i*.15,0,.17,.23,.14);tube('#b4a7bb',[[xx,-.22+i*.15,0],[0,-.6,0]],.009,g);});}
   else if(key==='plant'){C('#cb9074',0,-.16,0,.21,.3);[-1,1].forEach(s=>B('#65a979',s*.11,.15,0,.09,.27,.045).rotation.z=s*.4);}
   else if(key==='hearts'){[-.09,.09].forEach(xx=>B('#dc89af',xx,.08,0,.14,.13,.06));C('#dc89af',0,-.05,0,.19,.29).rotation.z=Math.PI;}
+  if(key==='gift'){X('#c94550',0,0,0,.48,.42,.4);X('#f4d078',0,0,.21,.07,.43,.025);X('#f4d078',0,.22,0,.49,.04,.06);[-1,1].forEach(s=>B('#f4d078',s*.09,.27,0,.11,.065,.06));}
+  if(key==='snowman'){B('#fffaf5',0,-.1,0,.32);B('#fffaf5',0,.34,0,.23);[-1,1].forEach(s=>B('#333344',s*.07,.39,.21,.023));C('#ef922e',0,.32,.25,.04,.18).rotation.x=Math.PI/2;X('#c94550',0,.15,.16,.4,.08,.08);X('#363545',0,.57,0,.4,.04,.3);X('#363545',0,.68,0,.24,.2,.23);}
+  if(key==='christmastree'){X('#8c6544',0,-.4,0,.13,.25,.13);C('#3e936b',0,-.08,0,.4,.65);C('#4caa7c',0,.2,0,.31,.57);C('#64b88a',0,.44,0,.2,.43);B('#f3ce6e',0,.72,0,.08);[-1,1].forEach(s=>B('#dc5966',s*.18,.02,.26,.055));B('#f4d078',.07,.32,.17,.05);}
   return g;
  }
  if(config.seasonOutfit==='skeleton'){box('#e8ded6',0,1.14,.39,.075,.7,.035);for(let y=.96;y<1.5;y+=.13)box('#e8ded6',0,y,.4,.46,.045,.025);}
@@ -156,6 +159,8 @@ export function mount(host,config,options={}){
  if(config.accessory==='beanie')ball('#c49aab',0,3.02,0,.72,.38,.61);
  if(config.accessory==='crown')for(let i=0;i<5;i++)cone('#eac562',(i-2)*.2,3.2,.1,.12,.36);
  const h=config.seasonHat;
+ if(h==='santa'){ball('#fff5ec',0,3.08,0,.76,.1,.64);cone('#cd4555',0,3.42,0,.56,.72);ball('#fff5ec',0,3.82,0,.14);}
+ if(h==='reindeer')[-1,1].forEach(s=>{tube('#936548',[[s*.45,2.99,0],[s*.58,3.35,0],[s*.54,3.7,0]],.06);tube('#936548',[[s*.57,3.4,0],[s*.83,3.58,0]],.05);tube('#936548',[[s*.56,3.5,0],[s*.32,3.66,0]],.045);});
  if(h==='witch'){ball('#4b356b',0,3.1,0,.98,.07,.79);cone('#634389',0,3.53,0,.58,.91);mesh(new T.CylinderGeometry(.5,.55,.12,32),'#de943e',0,3.2,0);}
  if(h==='top'){mesh(new T.CylinderGeometry(.45,.45,.61,32),'#392b51',0,3.37,0);ball('#392b51',0,3.1,0,.82,.06,.66);}
  if(h==='cat'||h==='horns')[-1,1].forEach(s=>cone(h==='cat'?'#3d354c':'#b44e63',s*.57,3.15,0,.18,.56).rotation.z=s*-.18);

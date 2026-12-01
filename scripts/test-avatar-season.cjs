@@ -1,0 +1,5 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const source=fs.readFileSync('public/staff-avatar.js','utf8');
+const catalog=require('../public/staff-avatar-catalog.json');
+function season(date){const code=source.slice(source.indexOf('var christmas='),source.indexOf('var previousLook='));const context={Intl,Date:class extends Date{constructor(){super(date)}},catalog,choices:Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.items])),draft:{seasonHat:'none'}};vm.createContext(context);vm.runInContext(code,context);return context;}
+let before=season('2026-11-30T15:59:59Z'),after=season('2026-11-30T16:00:00Z');assert.equal(before.christmas,false);assert.equal(after.christmas,true);assert.deepEqual(Array.from(after.seasonalValues('seasonHat')),['none','santa','reindeer']);after.draft.seasonHat='witch';assert(after.seasonalValues('seasonHat').includes('witch'));assert.equal(after.draft.seasonHat,'witch');assert.equal(Object.values(catalog).flatMap(v=>v.christmas||[]).length,5);console.log('PASS Manila December boundary, Christmas options, saved Halloween selection preserved, five new props');
