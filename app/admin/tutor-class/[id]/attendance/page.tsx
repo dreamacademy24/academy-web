@@ -1,4 +1,6 @@
 "use client";
+import {hasTutorSaturdayDays,hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
+
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { toastOk, toastErr } from "@/lib/toast";
 import { useParams, useRouter } from "next/navigation";
@@ -234,6 +236,7 @@ export default function AttendancePage() {
     router.back();
   }
   async function saveClassDays() {
+    if(hasTutorSaturdayDays(draftDays)){toastErr(TUTOR_SATURDAY_MESSAGE);return;}
     if (!lesson) return;
     setSavingDays(true);
     const { error } = await supabase.from("tutor_lessons").update({ class_days: draftDays }).eq("id", lesson.id);
@@ -418,7 +421,7 @@ export default function AttendancePage() {
           <div>
             <div className="fld" style={{ color: "#7c3aed" }}>📅 Class Days</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map(day => {
+              {["mon", "tue", "wed", "thu", "fri", "sun"].map(day => {
                 const lbl: Record<string, string> = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
                 const kr: Record<string, string> = { mon: "월", tue: "화", wed: "수", thu: "목", fri: "금", sat: "토", sun: "일" };
                 const on = draftDays.some(x => x === day || x === kr[day]);

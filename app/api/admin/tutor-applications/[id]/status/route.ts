@@ -1,3 +1,4 @@
+import {hasTutorSaturdayDays,hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 
@@ -15,6 +16,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const status = body.status
   if (!status) return NextResponse.json({ error: 'status required' }, { status: 400 })
 
+  if(status==='confirmed') {
+    const current=await supabase.from('tutor_requests').select('preferred_days,schedule_blocks').eq('id',id).maybeSingle();
+    if(current.error)return NextResponse.json({error:'신청 정보를 확인하지 못했습니다.'},{status:503});
+    if(current.data&&hasTutorSaturdayRequest(current.data))return NextResponse.json({error:TUTOR_SATURDAY_MESSAGE},{status:400});
+  }
   const { error } = await supabase
     .from('tutor_requests')
     .update({ status })

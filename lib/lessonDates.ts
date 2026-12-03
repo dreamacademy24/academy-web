@@ -1,8 +1,8 @@
 // 튜터 수업일/셔틀 신청 공통 날짜 제약 — 서버/클라 양쪽에서 사용 가능한 순수 함수.
 //
 // 1) 휴일: 아래 날짜는 수업/신청 불가 (예: 6/12 금요일)
-// 2) 토요일: 매월 둘째·넷째 주 토요일(= Math.ceil(getDate()/7) ∈ {2,4})만 수업 가능
-//    (필드트립이 있는 주에만 운영)
+// 2) 2026-12-03부터 모든 토요일 수업 불가. 과거 청구 이력의 날짜 규칙은 보존합니다.
+// 과거 토요일 둘째·넷째 규칙은 기존 이력 계산에만 적용합니다.
 
 export const LESSON_HOLIDAYS = new Set<string>([
   "2026-06-12",
@@ -29,7 +29,7 @@ export function isSecondOrFourthSaturday(d: Date): boolean {
 // 수업/세션으로 잡아도 되는 날짜면 true.
 export function isLessonDateAllowed(d: Date, ds: string): boolean {
   if (isHolidayDate(ds)) return false;            // 휴일 제외 (6/12 등)
-  if (d.getDay() === 6 && !isSecondOrFourthSaturday(d)) return false; // 1·3·5번째 토요일 제외
+  if (d.getDay() === 6 && (ds >= '2026-12-03' || !isSecondOrFourthSaturday(d))) return false; // 1·3·5번째 토요일 제외
   return true;
 }
 

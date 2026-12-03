@@ -1,3 +1,4 @@
+import {hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -9,6 +10,7 @@ const supabase = createClient(
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    if(hasTutorSaturdayRequest(body)) return NextResponse.json({error:TUTOR_SATURDAY_MESSAGE},{status:400});
     const row = {
       guest_name: body.house_or_reserver?.trim() || null,
       house_number: body.house_or_reserver?.trim() || null,

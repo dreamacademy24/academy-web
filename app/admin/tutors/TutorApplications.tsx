@@ -1,4 +1,6 @@
 "use client";
+import {hasTutorSaturdayDays,hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
+
 import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
 import { toastErr } from "@/lib/toast";
 import { useRouter } from "next/navigation";
@@ -261,6 +263,7 @@ export default function TutorApplications() {
     app: TutorApp,
     opts?: { assignedTutorId?: string | null; totalSessions?: number | null; totalAmount?: number | null; adminMemo?: string }
   ): Promise<string> {
+    if(hasTutorSaturdayRequest(app as unknown as Record<string,unknown>)) throw new Error(TUTOR_SATURDAY_MESSAGE);
     const assignedTutorId = opts && "assignedTutorId" in opts ? (opts.assignedTutorId ?? null) : (app.assigned_tutor_id || null);
     const adminMemoText = (opts?.adminMemo ?? app.admin_memo ?? "").trim();
 

@@ -1,3 +1,4 @@
+import {hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { requireApplication } from '@/lib/portalAuth';
@@ -10,6 +11,7 @@ const supabase = createClient(
 export async function PATCH(req: Request) {
   try {
     const body = await req.json();
+    if(hasTutorSaturdayRequest(body)) return NextResponse.json({error:TUTOR_SATURDAY_MESSAGE},{status:400});
     const {
       id,
       class_type, preferred_days, preferred_time, start_date, end_date, notes,

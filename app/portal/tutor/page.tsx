@@ -20,7 +20,7 @@ interface TutorReq {
 }
 
 // 일요일은 의도적으로 제외 — 튜터 수업 불가
-const DAYS = ["월","화","수","목","금","토"];
+const DAYS = ["월","화","수","목","금"];
 const KR_DAY_LIST = ['일','월','화','수','목','금','토'];
 
 // 기간 + 유효 블록 → 수업일 목록 [{date, day, time, spd}]
@@ -475,6 +475,7 @@ export default function PortalTutorPage() {
     if (!form.privacy_agreed || !form.agreed_rules) { setMsg("개인정보 동의와 튜터 규정 동의를 체크해주세요."); return; }
 
     // schedule_blocks 검증: 최소 1블록에 요일≥1 + 시간 있어야
+    if(blocks.some(b=>b.days.some(d=>d==='토'||d==='sat'))) { setMsg('토요일 튜터수업은 운영하지 않습니다. 월~금 중 선택해 주세요.'); return; }
     const validBlocks = blocks.filter(b => Array.isArray(b.days) && b.days.length > 0 && (b.time || "").trim() !== "");
     if (validBlocks.length === 0) { setMsg("수업 일정에 요일과 시간을 최소 1개 입력해주세요."); return; }
 
@@ -1106,11 +1107,11 @@ export default function PortalTutorPage() {
                         onClick={() => setBlocks(prev => prev.map((x,i) => i===idx ? {...x, days: on ? x.days.filter(y=>y!==d) : [...x.days, d]} : x))}>{d}</button>
                     );
                   })}
-                  <span style={{fontSize:11, color:'#92400e', marginLeft:4, fontWeight:600}}>※ 토요일은 매달 2·4주차만 가능</span>
+                  <span style={{fontSize:11, color:'#92400e', marginLeft:4, fontWeight:600}}>※ 토요일 튜터수업은 운영하지 않습니다.</span>
                 </div>
                 {b.days.includes('토') && (
                   <div style={{marginTop:8, padding:'10px 14px', background:'#fef3c7', border:'1px solid #f59e0b', borderRadius:8, fontSize:12, color:'#92400e', lineHeight:1.5}}>
-                    ⚠️ 토요일은 <strong>필드트립이 있는 주에만 가능합니다 (매월 둘째·넷째 주 토요일)</strong>. 다른 토요일은 자동 제외됩니다.
+                    ⚠️ <strong>토요일 튜터수업은 운영하지 않습니다.</strong> 월~금 중 선택해 주세요.
                   </div>
                 )}
               </div>
@@ -1377,7 +1378,7 @@ export default function PortalTutorPage() {
           <div style={{marginBottom:12}}>
             <div style={{fontSize:12,fontWeight:700,color:"#6b7280",marginBottom:6}}>원하는 수업 요일</div>
             <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-              {["월","화","수","목","금","토"].map(d => {
+              {["월","화","수","목","금"].map(d => {
                 const on = form2.preferred_days_arr.includes(d);
                 return (
                   <button key={d} type="button"
