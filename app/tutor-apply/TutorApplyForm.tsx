@@ -9,7 +9,6 @@ const DAY_OPTIONS = [
   { value: "wed", label: "수" },
   { value: "thu", label: "목" },
   { value: "fri", label: "금" },
-  { value: "sat", label: "토" },
 ];
 
 const OVERALL_LEVELS = [
@@ -449,7 +448,7 @@ export default function TutorApplyForm() {
         {/* 섹션 3: 일정 */}
         <section className="sec" aria-labelledby="s3">
           <h2 id="s3">3. 일정</h2>
-          <p className="sec-sub">오전 10시 ~ 오후 8시 사이 가능, 일요일 제외</p>
+          <p className="sec-sub">오전 10시 ~ 오후 8시 사이 가능, 토·일요일 제외</p>
 
           <div className="q">
             <div className="row2">
@@ -484,7 +483,7 @@ export default function TutorApplyForm() {
 
           <div className="q">
             <label className="q-label"><span className="num">9</span>수업 요일<span className="req">*</span></label>
-            <span className="q-hint">복수 선택 가능 (일요일 제외)</span>
+            <span className="q-hint">복수 선택 가능 (토·일요일 제외)</span>
             <div className="opts">
               {DAY_OPTIONS.map(d => (
                 <button
@@ -514,7 +513,7 @@ export default function TutorApplyForm() {
 
           <div className="q">
             <label className="q-label" htmlFor="f-time"><span className="num">11</span>수업 시간대<span className="req">*</span></label>
-            <span className="q-hint">오전 10시 ~ 오후 8시 사이 가능 (일요일 불가)<br />※ 확정 시간은 담당자가 연락 후 조율합니다</span>
+            <span className="q-hint">오전 10시 ~ 오후 8시 사이 가능 (토·일요일 불가)<br />※ 확정 시간은 담당자가 연락 후 조율합니다</span>
             <input
               id="f-time"
               className={`inp${errors.class_time ? " err" : ""}`}
