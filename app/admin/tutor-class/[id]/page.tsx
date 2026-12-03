@@ -109,6 +109,7 @@ export default function TutorRequestDetailPage() {
   useEffect(() => { load(); }, [load]);
 
   async function save() {
+    if(row && hasTutorSaturdayRequest(row as unknown as Record<string,unknown>)){setMsg(TUTOR_SATURDAY_MESSAGE);return;}
     if (!row) return;
     setSaving(true); setMsg("");
     const spd = row.sessions_per_day || 1;
