@@ -18,7 +18,7 @@ export const SHUTTLE_SPECIAL_MSG: Record<string,string> = {
   '2027-01-17': '시눌룩 축제로 인한 도로 통제로 투어셔틀 운영 불가',
 };
 
-import { defaultHmartRoute, ILCORSO_APPLICATION_NAME, ILCORSO_PRESENTATION, writeRouteDescription } from './shuttleRoute';
+import { ANJO_SATURDAY_PRESENTATION, defaultHmartRoute, ILCORSO_APPLICATION_NAME, ILCORSO_PRESENTATION, writeRouteDescription } from './shuttleRoute';
 export interface ShSlot { time: string; name: string; return: string; note?: string; displayName?: string; route?: string; }
 
 // Preserve published exceptions and the already-booked Dec 5 Safari while
@@ -29,6 +29,7 @@ export const PARKMALL_SLOT: ShSlot = { name: '파크몰 · 아얄라몰', time: 
   route: '10:00 출발 → 파크몰 → 아얄라몰 게이트워크점 · 개별 복귀' };
 export const RESORT_SLOT: ShSlot = { name: '리조트 드랍 셔틀', time: '09:15am', return: '드림센터',
   route: '09:15 드림하우스 출발 → 09:25 제이파크 → 09:40 블루워터 마리바고 → 드림센터 복귀' };
+export const RESORT_EGI_ROUTE = '09:15 드림하우스 출발 → 09:25 제이파크 → 09:30 EGI리조트 → 09:40 블루워터 마리바고 → 드림센터 복귀';
 
 export function shuttleDescription(slot: ShSlot): string {
   return writeRouteDescription(`출발 ${slot.time} · 복귀 ${slot.return}`, slot.displayName, slot.route);
@@ -45,10 +46,11 @@ export function shuttleMonthKeys(first: string, last: string): string[] {
   return result;
 }
 
-export function weekendPark(date: string, saturday: boolean) {
+export function weekendPark(date: string, saturday: boolean): ShSlot {
   const anjo = date >= '2027-01-01' ? saturday : !saturday;
   return anjo
-    ? { name:'안조 월드 (Anjo World)', time:'1:00pm', return:'20:00', note:'' }
+    ? { name:'안조 월드 (Anjo World)', time:'1:00pm', return:'20:00', note:'',
+        ...(saturday && date >= '2026-12-19' ? ANJO_SATURDAY_PRESENTATION : {}) }
     : { name:'펀파크 (Fun Park)', time:'2:00pm', return:'20:00', note:'' };
 }
 
@@ -73,11 +75,13 @@ export function getShSlots(dateStr: string, extraHolidays?: Set<string>): ShSlot
   const S_SMSEASIDE= { time:'10:30am', return:'-',               note:'개별 복귀' };
 
   const hmart: ShSlot[] = [{ name:'H-Mart 쇼핑', ...S_HMART, ...defaultHmartRoute(dateStr) }];
+  const resort = { ...RESORT_SLOT, route: dateStr >= '2026-12-05' ? RESORT_EGI_ROUTE : RESORT_SLOT.route };
   if (dateStr >= '2026-12-01' && !SHUTTLE_PRESERVED_DATES.has(dateStr)) {
-    const resort = { ...RESORT_SLOT, route: RESORT_SLOT.route!.replace('드림하우스', '드림센터') };
     const safari = { name:'세부 사파리', ...S_SAFARI, route:'08:30 드림센터 출발 → 세부 사파리 → 15:00 사파리 출발 → 드림센터 복귀 · 유료 200페소' };
     const lantaw = { name:'란타우 (Lantaw)', ...S_LANTAW, route:'16:00 드림센터 출발 → 란타우 → 도착 후 2시간 30분 뒤 출발 → 드림센터 복귀' };
-    const anjo = { name:'안조 월드 (Anjo World)', time:'1:00pm', return:'20:00', route:'13:00 드림센터 출발 → 안조월드 → 20:00 안조월드 출발 → 드림센터 복귀' };
+    const anjo = { name:'안조 월드 (Anjo World)', time:'1:00pm', return:'20:00',
+      route:'13:00 드림센터 출발 → 안조월드 → 20:00 안조월드 출발 → 드림센터 복귀',
+      ...(dateStr >= '2026-12-19' ? ANJO_SATURDAY_PRESENTATION : {}) };
     const fun = { name:'세부 쇼핑 & 펀 투어', displayName:'세부 쇼핑 & 펀 투어', time:'2:00pm', return:'20:00', route:'14:00 드림센터 출발 → SM씨사이드 → 오션파크 → 펀파크 → 20:00 SM씨사이드 출발 → 드림센터 복귀' };
     if ([1,3,5].includes(dow)) return hmart.map(slot => ({ ...slot, name:slot.displayName! }));
     if (dow === 2) return odd
@@ -96,7 +100,7 @@ export function getShSlots(dateStr: string, extraHolidays?: Set<string>): ShSlot
   if (dow===4) return odd
     ? [{ name:'SM 씨사이드 쇼핑',      ...S_SMSEASIDE }]
     : [{ name:'막탄 쉬라인',           ...S_SHRINE }];
-  if (dow===6) return [...(dateStr >= '2026-11-28' ? [{ ...RESORT_SLOT }] : []), ...(odd
+  if (dow===6) return [...(dateStr >= '2026-11-28' ? [resort] : []), ...(odd
     ? [{ name:'세부 사파리',           ...S_SAFARI },
        ilcorso]
     : [weekendPark(dateStr,true),

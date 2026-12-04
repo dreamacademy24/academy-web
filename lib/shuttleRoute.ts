@@ -5,6 +5,11 @@ export const ILCORSO_PRESENTATION = {
   route: '16:00 제이파크 로비 출발 → 16:10 드림하우스 탑승 → SM씨사이드몰 → 일콜소 도착 → 도착 후 2시간 30분 뒤 출발 → 드림센터 복귀',
 };
 
+export const ANJO_SATURDAY_PRESENTATION = {
+  displayName: 'SM씨사이드몰 & 안조월드',
+  route: '13:00 드림센터 출발 → SM씨사이드몰 도착 → 안조월드 도착 → 20:00 안조월드 출발 → 드림센터 도착',
+};
+
 export function readIlCorsoBoardings(tourName: string, route?: string) {
   if (tourName !== ILCORSO_APPLICATION_NAME || !route) return null;
   const [first, second] = route.split(/\s*→\s*/);

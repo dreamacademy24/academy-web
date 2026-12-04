@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { shuttleMonthKeys, SHUTTLE_SPECIAL_MSG, type ShSlot } from "@/lib/shuttleTours";
 
 import { usePublishedShuttle } from "@/lib/usePublishedShuttle";
-import { ILCORSO_APPLICATION_NAME, readIlCorsoBoardings } from "@/lib/shuttleRoute";
+import { ANJO_SATURDAY_PRESENTATION, ILCORSO_APPLICATION_NAME, readIlCorsoBoardings } from "@/lib/shuttleRoute";
 
 function slotSlug(name: string): string {
   if (name.startsWith('H-Mart')) return 'hmart';
@@ -474,7 +474,7 @@ export default function ShuttlePage() {
                                     <input type="checkbox" name="schedule" data-date={item.dateStr} value={`${m}-${d}-${si}-${slotSlug(sl.name)}`} />
                                     <div className="schedule-label">
                                       <span className="schedule-main">{item.dayLabel} · {sl.displayName || sl.name}</span>
-                                      {sl.route && <span className="schedule-sub" style={{whiteSpace:'normal'}}>{sl.name !== ILCORSO_APPLICATION_NAME && <>신청: {sl.name} · </>}고정 노선 · 필리핀 시간<br />{sl.route}</span>}
+                                      {sl.route && <span className="schedule-sub" style={{whiteSpace:'normal'}}>{sl.name !== ILCORSO_APPLICATION_NAME && sl.displayName !== ANJO_SATURDAY_PRESENTATION.displayName && <>신청: {sl.name} · </>}고정 노선 · 필리핀 시간<br />{sl.route}</span>}
                                       {!readIlCorsoBoardings(sl.name, sl.route) && <span className="schedule-sub">출발 {sl.time} · 복귀 {sl.return}</span>}
                                       {sl.note && <span style={{color:'#dc2626', fontSize:11, fontWeight:600, marginTop:2}}>❗ {sl.note}</span>}
                                     </div>
