@@ -140,6 +140,7 @@ export default function EngHubPage() {
   }
 
   const cards = [
+    { icon: "🎙", title: "Pre-arrival Speaking", desc: "Listen to student recordings · Prepare lessons", href: "/admineng/speaking-check" },
     ...(staff&&expenseAccount===staff.username?[{icon:'EXP',title:'Expenses',desc:'Add expense · My submissions · Classification guide',href:'/admineng/expenses'}]:[]),
     ...(staff && certificateAccount === staff.username ? [{ icon: "📜", title: "Certificates", desc: "Admission letters · Forms · Print / PDF", href: "/admineng/certificates" }] : []),
     { icon: "ME", title: "Personal profile · Pay", desc: "My details · Timecard · Send to HR · Payslips", href: "/admineng/my-profile" },

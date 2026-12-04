@@ -4,6 +4,7 @@ export const BASE_URL = "https://www.dreamacademyph.com";
 export interface PublicPage { url: string; label: string; desc: string; }
 
 export const PUBLIC_PAGES: PublicPage[] = [
+  { url: "/speaking-check", label: "방문 전 스피킹 체크", desc: "통학형 학생 · 이름 입력 → 드림이 질문 → 녹음 제출" },
   { url: "/", label: "메인 홈", desc: "드림아카데미 메인 랜딩 페이지" },
   { url: "/summer", label: "여름 캠프", desc: "여름 프로그램 소개 페이지" },
   { url: "/booking", label: "올인원 예약", desc: "패키지 예약 접수 폼" },

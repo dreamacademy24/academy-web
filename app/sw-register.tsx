@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 export default function SWRegister() {
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname.startsWith('/learn') || pathname === '/dream-app') return;
+    if (pathname.startsWith('/speaking-check') || pathname.startsWith('/learn') || pathname === '/dream-app') return;
     if (!("serviceWorker" in navigator)) return;
     let refreshing = false;
     let hadController = !!navigator.serviceWorker.controller;

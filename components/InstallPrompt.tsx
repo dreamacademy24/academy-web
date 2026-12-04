@@ -18,6 +18,7 @@ export default function InstallPrompt() {
   }
 
   useEffect(() => {
+    if (pathname.startsWith("/speaking-check")) return;
     if (window.matchMedia("(display-mode: standalone)").matches) return;
     if ((navigator as any).standalone) return;
     if (localStorage.getItem("hideInstallBanner")) return;
@@ -59,7 +60,7 @@ export default function InstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
+  }, [pathname]);
 
   async function handleInstall() {
     if (!deferredPrompt) return;
@@ -82,7 +83,7 @@ export default function InstallPrompt() {
   }
 
   // 메인 페이지("/")에서만 표시
-  const hideOnPaths = ["/booking", "/invoice", "/receipt", "/admin", "/guide", "/estimate", "/apply", "/login", "/signup", "/qr", "/portal", "/driver", "/staff"];
+  const hideOnPaths = ["/speaking-check", "/booking", "/invoice", "/receipt", "/admin", "/guide", "/estimate", "/apply", "/login", "/signup", "/qr", "/portal", "/driver", "/staff"];
   if (hideOnPaths.some(p => pathname.startsWith(p))) return null;
 
   if (!show || pathname.startsWith('/learn') || pathname === '/dream-app' || pathname === '/dreamhouse-checklist') return null;
