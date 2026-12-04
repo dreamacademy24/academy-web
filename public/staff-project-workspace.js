@@ -3,7 +3,7 @@
 function install(){
 if(typeof ptRenderProject!=='function')return;
 var originalDetail=ptRenderDetail,originalTree=ptRenderTree;
-var sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/staff-project-workspace.css?v=20260924-resize';document.head.appendChild(sheet);
+var sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href='/staff-project-workspace.css?v=20261204-completed';document.head.appendChild(sheet);
 function button(text,action,cls){var b=document.createElement('button');b.type='button';b.className=cls||'btn btn-secondary';b.textContent=text;b.onclick=action;return b;}
 function plain(html){return new DOMParser().parseFromString(html||'','text/html').body.textContent||'';}
 function openForm(project,parent,kind){
@@ -44,8 +44,7 @@ var hint=document.createElement('p');hint.className='pw-resize-hint';hint.textCo
 }
 function people(ids){return '<span class="pw-avatars">'+(ids||[]).map(function(id){var p=getP(id);if(!p)return '';return '<span class="pt-av" title="'+esc(p.name)+'" style="background:'+(/^#[0-9a-f]{3,8}$/i.test(p.color||'')?p.color:'#7763c6')+'">'+esc(p.initial||p.name.slice(0,1))+'</span>';}).join('')+'</span>';}
 function members(pr){return Array.from(new Set([].concat(pr.assignees||[],...PT.nodes.filter(function(n){return n.project_id===pr.id;}).map(function(n){return n.assignees||[];}))));}
-function state(n){return n.done?'done':n.status||'todo';}
-function badge(n){return '<span class="pw-status '+state(n)+'">'+({todo:'대기',doing:'진행 중',done:'완료'}[state(n)]||'대기')+'</span>';}
+function badge(status){return '<span class="pw-status '+status+'">'+({todo:'대기',doing:'진행 중',done:'완료'}[status]||'대기')+'</span>';}
 function cleanTitle(t){return String(t||'').replace(/^\d+\.\s*/,'');}
 function children(id){return ptChildren(id,PT.cur);}
 function within(id,parent){return id===parent||ptDescendants(parent,PT.cur).some(function(n){return n.id===id;});}
@@ -96,7 +95,7 @@ function dragHandle(row){
     function clear(){if(target)target.style.boxShadow='';target=null;}
     function locate(){
       clear();var hit=document.elementFromPoint(x,y),r=hit&&hit.closest('#pwRows tr[data-node-id]');
-      if(!r||r===row||r.parentNode!==row.parentNode)return;
+      if(!r||r===row||r.parentNode!==row.parentNode||r.classList.contains('completed')!==row.classList.contains('completed'))return;
       target=r;var box=r.getBoundingClientRect();edge=y<box.top+box.height/2?'before':'after';
       r.style.boxShadow=edge==='before'?'inset 0 3px #7150dc':'inset 0 -3px #7150dc';
     }
@@ -124,9 +123,23 @@ function dragHandle(row){
   };
   return grip;
 }
-function renderRows(){var host=document.getElementById('pwRows');if(!host)return;var rows=pool(),u=typeof _ptUnreadSet==='function'?_ptUnreadSet():{};rows=rows.filter(function(n){return (!nav.query||(n.title+' '+plain(n.body)).toLowerCase().includes(nav.query.toLowerCase()))&&(!nav.person||(n.assignees||[]).includes(nav.person));});if(nav.sort==='order')rows=orderedRows(rows,ptFindNode(PT.cur));else rows.sort(function(a,b){return String(nav.sort==='status'?state(a):a.due||'9999').localeCompare(String(nav.sort==='status'?state(b):b.due||'9999'))*nav.direction;});
-var completeView=nav.completed===true;
-var doneCount=rows.filter(function(n){return state(n)==='done';}).length;
+function renderRows(){
+var host=document.getElementById('pwRows');if(!host)return;
+var u=typeof _ptUnreadSet==='function'?_ptUnreadSet():{};
+var rows=pool().filter(function(n){return (!nav.query||(n.title+' '+plain(n.body)).toLowerCase().includes(nav.query.toLowerCase()))&&(!nav.person||(n.assignees||[]).includes(nav.person));});
+var checklistById=new Map(),statusById=new Map();
+rows.forEach(function(n){
+  var checklist=_staffProjectChecklist(n.body);
+  checklistById.set(n.id,checklist);
+  statusById.set(n.id,_staffProjectStatus(n,checklist));
+});
+function isComplete(n){return statusById.get(n.id)==='done';}
+function sortValue(n){return nav.sort==='status'?statusById.get(n.id):n.due||'9999';}
+if(nav.sort==='order')rows=orderedRows(rows,ptFindNode(PT.cur));
+else rows.sort(function(a,b){return sortValue(a).localeCompare(sortValue(b))*nav.direction;});
+var open=rows.filter(function(n){return !isComplete(n);});
+var done=rows.filter(isComplete);
+var view=nav.view||'all';
 var tabs=root().querySelector('.pw-status-views');
 if(!tabs){
   tabs=document.createElement('div');tabs.className='pw-status-views pw-minor';
@@ -134,21 +147,45 @@ if(!tabs){
   root().querySelector('.pw-filters').before(tabs);
 }
 tabs.replaceChildren();
-[false,true].forEach(function(done){
-  var label=done?'완료 항목':'할 일';
-  var tab=button(label+' ('+(done?doneCount:rows.length-doneCount)+')',function(){
-    nav.completed=done;PT.sel=null;renderRows();showScope();
-  },done===completeView?'selected':'');
-  tab.setAttribute('aria-pressed',String(done===completeView));tabs.append(tab);
+[['all','전체',rows.length],['open','할 일',open.length],['done','완료 항목',done.length]].forEach(function(tabInfo){
+  var key=tabInfo[0],selected=key===view;
+  var tab=button(tabInfo[1]+' ('+tabInfo[2]+')',function(){
+    nav.view=key;PT.sel=null;renderRows();showScope();
+  },selected?'selected':'');
+  tab.setAttribute('aria-pressed',String(selected));tabs.append(tab);
 });
-rows=rows.filter(function(n){return (state(n)==='done')===completeView;});
+rows=view==='done'?done:view==='open'?open:open.concat(done);
 root().querySelector('.pw-table-title').textContent=cleanTitle((ptFindNode(nav.scope||nav.top)||{}).title)||'전체 업무';root().querySelector('.pw-count').textContent=rows.length+'개 항목';
-host.replaceChildren();rows.forEach(function(n,index){var tr=document.createElement('tr');tr.dataset.nodeId=n.id;tr.className=n.id===PT.sel?'selected':'';var doc=new DOMParser().parseFromString(n.body||'','text/html'),checks=doc.querySelectorAll('input[type=checkbox]'),checked=doc.querySelectorAll('input[type=checkbox][checked]').length;tr.innerHTML='<td><button class="pw-row-title">'+(n.kind==='folder'?'📁 ':'')+esc(cleanTitle(n.title))+'</button><small>'+(n.kind==='folder'?'분류 내용':'할 일')+(checks.length?' · ☑ '+checked+'/'+checks.length:'')+(u[n.id]?' · <b class="pw-new">새 소식</b>':'')+'</small></td><td>'+people(n.assignees)+'</td><td>'+esc(n.due||'미정')+'</td><td>'+badge(n)+'</td>';tr.querySelector('button').onclick=function(){ptSelect(n.id);};tr.onclick=function(e){if(!e.target.closest('button'))ptSelect(n.id);};if(orderingProject===PT.cur&&nav.sort==='order'){var controls=document.createElement('div');controls.append(dragHandle(tr));[['↑','위로',-1],['↓','아래로',1]].forEach(function(item){var target=rows[index+item[2]],btn=button(item[0],function(){moveWork(n.id,target&&target.id);});btn.disabled=!target;btn.setAttribute('aria-label',cleanTitle(n.title)+' '+item[1]);btn.title=item[1];btn.style.minHeight='32px';controls.append(btn);});tr.cells[0].append(controls);}host.append(tr);});if(!rows.length)host.innerHTML='<tr><td colspan="4" class="pw-empty">'+(nav.query||nav.person?'검색 조건에 맞는 항목이 없습니다.':completeView?'완료된 항목이 없습니다.':'현재 남은 할 일이 없습니다.')+'</td></tr>';}
+host.replaceChildren();
+rows.forEach(function(n,index){
+  var tr=document.createElement('tr'),checklist=checklistById.get(n.id),complete=isComplete(n);
+  tr.dataset.nodeId=n.id;
+  tr.classList.toggle('selected',n.id===PT.sel);
+  tr.classList.toggle('completed',complete);
+  tr.innerHTML='<td><button class="pw-row-title">'+(n.kind==='folder'?'📁 ':'')+esc(cleanTitle(n.title))+'</button><small>'+(n.kind==='folder'?'분류 내용':'할 일')+(checklist.total?' · ☑ '+checklist.checked+'/'+checklist.total:'')+(u[n.id]?' · <b class="pw-new">새 소식</b>':'')+'</small></td><td>'+people(n.assignees)+'</td><td>'+esc(n.due||'미정')+'</td><td>'+badge(statusById.get(n.id))+'</td>';
+  tr.querySelector('button').onclick=function(){ptSelect(n.id);};
+  tr.onclick=function(e){if(!e.target.closest('button'))ptSelect(n.id);};
+  if(orderingProject===PT.cur&&nav.sort==='order'){
+    var controls=document.createElement('div');controls.append(dragHandle(tr));
+    [['↑','위로',-1],['↓','아래로',1]].forEach(function(item){
+      var target=rows[index+item[2]],btn=button(item[0],function(){moveWork(n.id,target&&target.id);});
+      btn.disabled=!target||isComplete(target)!==complete;
+      btn.setAttribute('aria-label',cleanTitle(n.title)+' '+item[1]);btn.title=item[1];btn.style.minHeight='32px';controls.append(btn);
+    });
+    tr.cells[0].append(controls);
+  }
+  host.append(tr);
+});
+if(!rows.length)host.innerHTML='<tr><td colspan="4" class="pw-empty">'+(nav.query||nav.person?'검색 조건에 맞는 항목이 없습니다.':view==='done'?'완료된 항목이 없습니다.':view==='open'?'현재 남은 할 일이 없습니다.':'등록된 업무가 없습니다.')+'</td></tr>';
+}
 ptRenderTree=function(id){if(root()&&root().classList.contains('pw-split')){renderTabs();renderRows();}else originalTree(id);};
 ptSelect=function(id){var n=ptFindNode(id);if(!n)return;PT.sel=id;ptMarkNodeRead(id);renderRows();ptRenderDetail(id);var detail=document.getElementById("ptDetail");if(detail){detail.scrollTop=0;if(window.matchMedia("(max-width:780px)").matches)detail.scrollIntoView({block:"start"});}};
 ptRenderDetail=function(id){originalDetail(id);var el=document.getElementById('ptDetail'),n=ptFindNode(id);if(!el||!n)return;el.classList.add('pw-detail');var actions=el.firstElementChild;actions.classList.add('pw-detail-actions');actions.hidden=true;var title=el.querySelector('#ptTitle');if(title){title.setAttribute('aria-label','항목 제목');title.readOnly=true;}var body=el.querySelector('#ptBody'),toolbar=el.querySelector('.pt-toolbar');if(body){body.contentEditable='false';body.classList.add('pw-reading');}if(toolbar)toolbar.hidden=true;
 var edit=button('✎ 편집',function(){var editing=body&&body.contentEditable==='true';actions.hidden=editing;if(title)title.readOnly=editing;if(body){if(editing)ptSaveField(id,'body',ptSyncBody(body));body.contentEditable=editing?'false':'true';body.classList.toggle('pw-reading',editing);}if(toolbar)toolbar.hidden=editing;edit.textContent=editing?'✎ 편집':'편집 마치기';if(!editing&&body)body.focus();},'pw-edit');el.prepend(edit);
-if(n.kind==='task'){var complete=button(n.done?'완료 취소':'업무 완료',async function(){complete.disabled=true;await ptToggleDone(id);renderRows();},'btn btn-primary pw-complete');el.append(complete);}
+if(n.kind==='task'){
+  var complete=button('업무 완료',async function(){complete.disabled=true;try{await ptToggleDone(id);}finally{complete.disabled=false;renderRows();}},'btn btn-primary pw-complete');
+  el.append(complete);_staffProjectSyncCompletionControls(n);
+}
 };
 ptRenderProject=function(id){var pr=ptFindNode(id),r=root();if(!r||!pr)return;if(nav.project!==id){nav={project:id,top:null,scope:null,query:'',person:'',sort:'order',direction:1};}PT.cur=id;var selected=ptFindNode(PT.sel);if(selected&&selected.project_id===id&&selected.kind!=='project'){var chain=ptPath(selected.id).filter(function(n){return n.kind==='folder';});if(chain.length){nav.top=chain[0].id;nav.scope=selected.kind==='folder'?selected.id:selected.parent_id;}}else PT.sel=null;
 r.className='pw-workspace pw-split';r.innerHTML='<header class="pw-hero"><div><button class="pw-back">← 전체 프로젝트</button><h1>'+esc(pr.title)+'</h1><p>분야별로 업무를 확인하고, 오른쪽에서 내용을 이어서 작성하세요.</p></div><div class="pw-project-meta"><small>프로젝트 마감일</small><strong>'+esc(pr.due||'미정')+'</strong><button class="pw-settings">프로젝트 정보 편집</button></div></header><nav class="pw-major" aria-label="대분류"></nav><nav class="pw-minor" aria-label="세부 분류"></nav><div class="pw-split-grid"><section class="pw-table-panel"><header class="pw-list-tools"><h2 class="pw-table-title"></h2><span class="pw-count"></span><button class="pw-new-task btn btn-primary">+ 할 일</button></header><div class="pw-filters"><input type="search" placeholder="업무 검색" aria-label="업무 검색"><select aria-label="담당자 필터"><option value="">담당자 전체</option></select></div><div class="pw-table-scroll"><table><thead><tr><th>업무명</th><th>담당</th><th><button data-sort="due">마감 ↕</button></th><th><button data-sort="status">상태 ↕</button></th></tr></thead><tbody id="pwRows"></tbody></table></div><p class="pw-tip">업무명을 누르면 오른쪽에서 확인합니다. 📁 항목은 기존 분류에 작성한 내용입니다.</p></section><section id="ptDetail" class="pt-detail" aria-label="선택한 업무 상세"></section></div>';

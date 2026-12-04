@@ -129,12 +129,38 @@ test('retired chat actions do not fetch, post, or delete messages',()=>{
  c.refreshUnreadCounts();c.sendChatMsg();c.deleteChatMsg();c.markChatRead();c.renderChatPage();assert.equal(Object.keys(c._unreadCache).length,0);
 });
 function projectContext(overrides={}){
-  return context(['_staffProjectSaveField','_staffProjectForView','_staffProjectRetry','ptFindNode','ptNow','ptLoadAll','ptDescendants','ptChildren','ptPath'],{
+  return context(['_staffProjectChecklist','_staffProjectStatus','_staffProjectSaveField','_staffProjectForView','_staffProjectRetry','ptFindNode','ptNow','ptLoadAll','ptDescendants','ptChildren','ptPath'],{
     CU:{id:'song'},PT:{nodes:[{id:'p',kind:'project'},{id:'n',kind:'task',project_id:'p',title:'Saved',status:'todo',done:false}],cur:'p',sel:'n'},
     _staffProjectQueues:{},_staffProjectDrafts:{},_staffProjectPending:{},_staffProjectRequest:0,
-    _staffProjectSaveState(){},_ptNotifyDebounced(){},ptRenderTree(){},toast(){},...overrides
+    _staffProjectSaveState(){},_staffProjectSyncCompletionControls(){},_ptNotifyDebounced(){},ptRenderTree(){},toast(){},...overrides
   });
 }
+
+test('the last project check saves completion atomically and clearing a check reopens it', async()=>{
+  const first='<input type="checkbox" checked>';
+  const pending=first+'<input type="checkbox">';
+  const complete=first+first;
+  class ChecklistParser {
+    parseFromString(body){
+      const inputs=body.match(/<input type="checkbox"(?: checked)?>/g)||[];
+      return {querySelectorAll:selector=>selector.endsWith('[checked]')?inputs.filter(input=>input.includes(' checked')):inputs};
+    }
+  }
+  const writes=[],states=[];
+  const ctx=projectContext({DOMParser:ChecklistParser,sbPatch:async(_table,_filter,patch)=>{writes.push(patch);return [{id:'n'}];},ptRenderTree(){states.push(ctx.PT.nodes[1].status);}});
+  const task=ctx.PT.nodes[1];task.body=pending;
+  const check=ctx._staffProjectSaveField('n','body',complete);
+  const uncheck=ctx._staffProjectSaveField('n','body',pending);
+  assert.deepEqual(await Promise.all([check,uncheck]),[true,true]);
+  assert.deepEqual(writes.map(({body,status,done})=>({body,status,done})),[
+    {body:complete,status:'done',done:true},
+    {body:pending,status:'doing',done:false},
+  ]);
+  assert.deepEqual(states,['done','doing']);
+  assert.equal(ctx._staffProjectStatus({...task,body:complete}),'done');
+  assert.equal(ctx._staffProjectStatus({kind:'task',status:'todo',body:'<p>설명</p>'}),'todo');
+  assert.equal(ctx._staffProjectStatus({kind:'task',status:'done',body:pending}),'done');
+});
 
 test('notice filters intersect unread-required state with title or body search',()=>{
   const ctx=context(['_staffNoticeList'],{CU:{id:'song'},_staffNoticeFilter:'unread',_staffNoticeQuery:'pickup',_ntPlain:n=>n.text||'',noticeReads:{read:['song']},notices:[{id:'new',title:'Pickup',requireRead:true},{id:'read',title:'Pickup',requireRead:true},{id:'done',title:'Pickup',requireRead:true,done:true},{id:'general',title:'Pickup'},{id:'body',title:'Trip',text:'Pickup time',requireRead:true}]});

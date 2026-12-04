@@ -26,6 +26,33 @@ function _staffProjectRetry(id){
   var drafts=_staffProjectDrafts[id]||{};
   return Promise.all(Object.keys(drafts).filter(function(field){return drafts[field].actorId===(CU&&CU.id);}).map(function(field){return _staffProjectSaveField(id,field,drafts[field].value);}));
 }
+function _staffProjectChecklist(body){
+  var doc=new DOMParser().parseFromString(body||'','text/html');
+  var total=doc.querySelectorAll('input[type=checkbox]').length;
+  var checked=doc.querySelectorAll('input[type=checkbox][checked]').length;
+  return {total:total,checked:checked,complete:total>0&&checked===total};
+}
+function _staffProjectStatus(node,checklist){
+  if(node.done||node.status==='done')return 'done';
+  if(node.kind==='task'&&(checklist||_staffProjectChecklist(node.body)).complete)return 'done';
+  return node.status==='doing'?'doing':'todo';
+}
+function _staffProjectSyncCompletionControls(node){
+  var checklist=_staffProjectChecklist(node.body);
+  var checklistComplete=node.kind==='task'&&checklist.complete;
+  var status=_staffProjectStatus(node,checklist);
+  var select=document.getElementById('ptProjectStatus');
+  if(select){
+    select.value=status;
+    select.disabled=checklistComplete;
+    select.style.color=({todo:'#9ca3af',doing:'#3b82f6',done:'#22c55e'})[status];
+  }
+  var complete=document.querySelector('#ptDetail .pw-complete');
+  if(complete){
+    complete.hidden=checklistComplete;
+    complete.textContent=status==='done'?'완료 취소':'업무 완료';
+  }
+}
 function _staffProjectSaveField(id,field,val){
   var node=ptFindNode(id);if(!node||['title','body','status','due'].indexOf(field)<0)return Promise.resolve(false);
   if(field==='due'&&!val)val=null;
@@ -35,14 +62,24 @@ function _staffProjectSaveField(id,field,val){
   _staffProjectPending[id]=(_staffProjectPending[id]||0)+1;_staffProjectSaveState(id);
   var job=(_staffProjectQueues[id]||Promise.resolve()).then(async function(){
     if(CU!==actor)throw new Error('로그인 사용자가 바뀌었습니다.');
+    var current=ptFindNode(id);
     var patch={updated_at:ptNow()};patch[field]=val;if(field==='status')patch.done=val==='done';
+    if(field==='body'&&current&&current.kind==='task'){
+      var previousChecklist=_staffProjectChecklist(current.body);
+      var nextChecklist=_staffProjectChecklist(val);
+      if(nextChecklist.complete){patch.status='done';patch.done=true;}
+      else if(previousChecklist.complete&&nextChecklist.total){patch.status='doing';patch.done=false;}
+    }
     var rows=await sbPatch('project_nodes','id=eq.'+encodeURIComponent(id),patch);
     if(!Array.isArray(rows)||!rows.some(function(r){return String(r.id)===String(id);}))throw new Error('저장 결과를 확인하지 못했습니다.');
     if(CU!==actor)return false;
-    var current=ptFindNode(id);if(current)Object.assign(current,patch);
+    current=ptFindNode(id);if(current)Object.assign(current,patch);
     if(drafts[field]===draft)delete drafts[field];
     _ptNotifyDebounced(id,({title:'제목 변경',body:'내용 수정',status:'상태 변경',due:'마감일 변경'})[field]);
-    if(PT.cur===node.project_id&&['title','status','due'].indexOf(field)>=0)ptRenderTree(PT.cur);
+    if(PT.cur===node.project_id){
+      ptRenderTree(PT.cur);
+      if(current&&PT.sel===id&&(field==='body'||field==='status'))_staffProjectSyncCompletionControls(current);
+    }
     return true;
   }).catch(function(){if(CU===actor)toast('프로젝트 변경을 저장하지 못했습니다. 초안을 유지합니다.','#ef4444');return false;}).finally(function(){_staffProjectPending[id]--;if(CU===actor)_staffProjectSaveState(id);});
   _staffProjectQueues[id]=job;return job;
@@ -50,7 +87,7 @@ function _staffProjectSaveField(id,field,val){
 async function _staffProjectToggleDone(id){
   var n=ptFindNode(id);if(!n||_staffProjectToggling[id])return;
   _staffProjectToggling[id]=true;
-  try{var ok=await _staffProjectSaveField(id,'status',n.done?'doing':'done');if(ok&&PT.sel===id)ptRenderDetail(id);}finally{delete _staffProjectToggling[id];}
+  try{var ok=await _staffProjectSaveField(id,'status',_staffProjectStatus(n)==='done'?'doing':'done');if(ok&&PT.sel===id)ptRenderDetail(id);}finally{delete _staffProjectToggling[id];}
 }
 var _staffApvBusy={},_staffApvSubmitting=false,_staffApvUploadCount=0,_staffApvDraft=0;
 var _staffCalRequest=0,_staffCalLoading=false,_staffCalError='';

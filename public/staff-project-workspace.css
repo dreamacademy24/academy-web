@@ -17,3 +17,8 @@
 @media screen and (max-width:780px){
   #ptRoot.pw-split #ptDetail{scroll-margin-top:90px}
 }
+
+#ptRoot.pw-split tr.completed .pw-row-title {
+  color: #66718c;
+  text-decoration: line-through;
+}

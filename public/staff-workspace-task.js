@@ -409,5 +409,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 // Load the dressing room after the existing profile/completion hooks are installed.
 (function(){function load(){var s=document.createElement('script');s.src='/staff-avatar.js?v=20261201-christmas';document.head.appendChild(s);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();})();
 
-(function(){function loadProject(){var s=document.createElement('script');s.src='/staff-project-workspace.js?v=20260924-resize';document.head.appendChild(s);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadProject);else loadProject();})();
+(function(){function loadProject(){var s=document.createElement('script');s.src='/staff-project-workspace.js?v=20261204-completed';document.head.appendChild(s);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadProject);else loadProject();})();
 (function(){function loadOpinion(){var s=document.createElement('script');s.src='/staff-opinion-completion.js?v=20260924';document.head.appendChild(s);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadOpinion);else loadOpinion();})();
