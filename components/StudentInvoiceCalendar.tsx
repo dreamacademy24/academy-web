@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { ScheduleChange, visibleScheduleChange, scheduleChangeLabel } from "@/lib/onlineScheduleChange";
 
 interface Enrollment {
   id: string;
@@ -15,6 +16,7 @@ interface Enrollment {
   notes: string | null;
 }
 interface Session {
+  schedule_change?: ScheduleChange | null;
   id: string;
   scheduled_date: string;
   scheduled_time_kr: string | null;
@@ -120,6 +122,10 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
 .sic-cell.in{color:#1a1a2e;font-weight:600}
 .sic-cell .day{font-size:11px}
 .sic-cell .sess{font-size:9px;margin-top:1px;padding:1px 4px;border-radius:3px;font-weight:800}
+.sic-cell.changed-staff{background:#fff5bf}
+.sic-cell.changed-parent{background:#ffe4cc}
+.sic-cell .change-note{font-size:8px;text-align:center;line-height:1.3;overflow-wrap:anywhere;color:#744717}
+.sic-cell,.sic-legend{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sic-empty{text-align:center;padding:40px;color:#94a3b8}
 @media print {
   .sic-bg{position:static;background:#fff;padding:0}
@@ -148,6 +154,8 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
             </div>
 
             <div className="sic-legend">
+              <span className="lg"><span className="sw" style={{background:'#fff5bf'}} />Staff change</span>
+              <span className="lg"><span className="sw" style={{background:'#ffe4cc'}} />Parent request</span>
               <span className="lg"><span className="sw" style={{ background: "#dcfce7", color: "#166534" }}>✓</span> Attended</span>
               <span className="lg"><span className="sw" style={{ background: "#fef2f2", color: "#dc2626" }}>✗</span> Absent</span>
               <span className="lg"><span className="sw" style={{ background: "#fef9c3", color: "#92400e" }}>△</span> Makeup</span>
@@ -168,10 +176,12 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
                       if (!c.date) return <div key={idx} className="sic-cell empty" />;
                       const ds = fmtD(c.date);
                       const s = sessionByDate[ds];
+                      const change = s ? visibleScheduleChange(s) : null;
                       const cls = c.inRange ? "in" : "out";
                       return (
-                        <div key={idx} className={`sic-cell ${cls}`}>
+                        <div key={idx} className={`sic-cell ${cls} ${change ? `changed-${change.source}` : ''}`}>
                           <div className="day">{c.date.getDate()}</div>
+                          {change && <div className="change-note">{scheduleChangeLabel(change, 'en')}</div>}
                           {s && (
                             <div className="sess" style={{ background: STATUS_COLORS[s.status]?.bg || "#f1f5f9", color: STATUS_COLORS[s.status]?.fg || "#64748b" }}>
                               {STATUS_COLORS[s.status]?.label || "?"}

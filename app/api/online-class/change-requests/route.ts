@@ -4,6 +4,7 @@ import { sendTelegramTeachers, escapeHtml } from '@/lib/telegram'
 import { buildOnlineSessionDates } from '@/lib/onlineClassSchedule'
 import { isPortalAdmin } from '@/lib/portalAuth'
 import { resolveChangeTime } from '@/lib/onlineChangeTime'
+import { scheduleChangeForEdit } from '@/lib/onlineScheduleChange'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -132,7 +133,7 @@ export async function PATCH(req: Request) {
     // 1) 적용일 이후 '예정' 세션 조회
     const { data: futureSes, error: fsErr } = await supabase
       .from('online_sessions')
-      .select('id, session_number, scheduled_date')
+      .select('id, session_number, scheduled_date, scheduled_time_kr, schedule_change')
       .eq('enrollment_id', enroll.id)
       .eq('status', 'scheduled')
       .eq('schedule_locked', false)
@@ -179,6 +180,7 @@ export async function PATCH(req: Request) {
           enrollment_id: enroll.id,
           tutor_id: enroll.tutor_id || null,
           session_number: numbers[i],
+          schedule_change: scheduleChangeForEdit(futureSes.find(s => s.session_number === numbers[i]), date, tKr, cr.request_source || 'unknown', cr.id),
           scheduled_date: date,
           scheduled_time_kr: tKr,
           scheduled_time_ph: ovr ? phOf(ovr) : newTimePh,
@@ -234,7 +236,7 @@ export async function POST(req: Request) {
   if(date===s.scheduled_date && time===originalTime) return NextResponse.json({error:'기존 일정과 같습니다.'},{status:400})
   const {data:pending,error:lookupError}=await supabase.from('online_change_requests').select('id').eq('enrollment_id',s.enrollment_id).eq('status','pending').or('req_type.eq.full,session_id.eq.'+body.session_id).limit(1)
   if(lookupError||pending?.length) return NextResponse.json({error:lookupError?'요청 상태를 확인하지 못했어요.':'이미 검토 중인 요청이 있어요. 변경요청 목록을 확인해 주세요.'},{status:409})
-  const {error:saveError}=await supabase.from('online_change_requests').insert({req_type:'single',session_id:body.session_id,enrollment_id:s.enrollment_id,customer_user_id:enrollment?.customer_user_id||null,tutor_id:s.tutor_id||enrollment?.tutor_id||null,original_date:s.scheduled_date,original_time_kr:originalTime||null,req_date:date,req_time_kr:time,effective_from:date,status:'pending',teacher_status:'pending',admin_status:'pending',memo:'직원 출석부에서 요청'})
+  const {error:saveError}=await supabase.from('online_change_requests').insert({request_source:'staff',req_type:'single',session_id:body.session_id,enrollment_id:s.enrollment_id,customer_user_id:enrollment?.customer_user_id||null,tutor_id:s.tutor_id||enrollment?.tutor_id||null,original_date:s.scheduled_date,original_time_kr:originalTime||null,req_date:date,req_time_kr:time,effective_from:date,status:'pending',teacher_status:'pending',admin_status:'pending',memo:'직원 출석부에서 요청'})
   if(saveError)return NextResponse.json({error:'변경 요청을 저장하지 못했어요.'},{status:409})
   return NextResponse.json({ok:true})
 }

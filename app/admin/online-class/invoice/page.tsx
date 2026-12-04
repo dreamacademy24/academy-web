@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, Suspense } from "rea
 import { fetchDeployedHolidays } from "@/lib/holidays";
 import { useRouter, useSearchParams } from "next/navigation";
 import { isAdminAuthed } from "@/lib/adminAuth";
+import { ScheduleChange, visibleScheduleChange, scheduleChangeLabel } from "@/lib/onlineScheduleChange";
 
 interface Tutor { id: string; name_display: string; name_en: string }
 interface Enrollment {
@@ -20,6 +21,7 @@ interface Enrollment {
   status: string; notes: string | null;
 }
 interface Session {
+  schedule_change?: ScheduleChange | null;
   id: string; enrollment_id: string; session_number: number;
   scheduled_date: string; scheduled_time_kr: string | null; scheduled_time_ph: string | null;
   status: string;
@@ -176,6 +178,7 @@ function renderCalendar(
             <tr key={`s${si}-w${wi}`}>
               {week.map(cell => {
                 const s = sessionMap[cell.dateStr];
+                const change = s ? visibleScheduleChange(s) : null;
                 const classes: string[] = [];
                 if (!cell.inRange) classes.push("out");
                 const dow = cell.date.getDay();
@@ -194,10 +197,12 @@ function renderCalendar(
                   else if (s.status === "absent" || s.status === "no_show") { classes.push("holiday"); timeLabel = "결석"; }
                   else { classes.push("has-class"); timeLabel = fmtClassTime(s.scheduled_time_kr || enrollment.class_time_kr) + (s.schedule_locked ? " (변경)" : ""); }
                 }
+                if (change) classes.push(`changed-${change.source}`);
                 return (
                   <td key={cell.dateStr} className={classes.join(" ")}>
                     <div className="d">{cell.inRange ? fmtDayLabel(cell.date) : cell.date.getDate()}</div>
                     {timeLabel && <div className="t">{timeLabel}</div>}
+                    {change && <div className="change-note"><b>{change.source === 'staff' ? '직원 변경' : change.source === 'parent' ? '보호자 요청' : '일정 변경'}</b><br />{scheduleChangeLabel(change)}</div>}
                   </td>
                 );
               })}
@@ -392,6 +397,12 @@ body{font-family:'Noto Sans KR',sans-serif;background:#f1f5f9;color:#1a1a2e;marg
 .cal-tbl td.has-class{background:#dbeafe}
 .cal-tbl td.has-class .d{background:#bfdbfe}
 .cal-tbl td.has-class .t{color:#1e40af}
+.cal-tbl td.changed-staff,.cal-tbl td.changed-staff .d{background:#fff5bf}
+.cal-tbl td.changed-parent,.cal-tbl td.changed-parent .d{background:#ffe4cc}
+.cal-tbl .change-note{padding:0 4px 7px;font-size:9px;line-height:1.45;text-align:center;color:#744717;overflow-wrap:anywhere}
+.cal-tbl,.change-legend{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.change-legend{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0;font-size:11px;color:#475569}
+.change-legend span{padding:4px 8px;border-radius:4px}
 .cal-tbl td.break{background:#f1f5f9}
 .cal-tbl td.break .t{color:#94a3b8;font-weight:700;font-size:10px}
 .cal-tbl td.break-row{background:#f8fafc;text-align:center;padding:10px;font-size:12px;font-weight:700;color:#64748b;height:auto;border:1px solid #333}
@@ -458,6 +469,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#f1f5f9;color:#1a1a2e;marg
         </tbody>
       </table>
 
+      <div className="change-legend"><span style={{background:'#fff5bf'}}>직원 변경</span><span style={{background:'#ffe4cc'}}>보호자 앱 변경 요청</span><span>예정 수업의 최근 변경 · 시간은 한국 기준</span></div>
       {enrollment.class_period === "both" ? (<>
         {preSessions.length > 0 && (<>
           <div className="section-title">연수 전</div>

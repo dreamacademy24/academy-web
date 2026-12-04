@@ -1,3 +1,4 @@
+import { scheduleChangeForEdit } from '@/lib/onlineScheduleChange'
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { buildOnlineSessionDates, onlineStartWarning } from '@/lib/onlineClassSchedule'
@@ -431,6 +432,7 @@ export async function PATCH(req: Request) {
             const tPh = overrideKr ? phOf2(overrideKr) : (enroll.class_time_ph || phOf2(tKr))
             return {
               ...(scheduledSes?.[idx] || {}),
+              schedule_change: scheduleChangeForEdit(scheduledSes?.[idx], date, tKr, 'staff'),
               enrollment_id: id,
               tutor_id: enroll.tutor_id || null,
               session_number: number,
@@ -464,3 +466,4 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'unknown' }, { status: 500 })
   }
 }
+

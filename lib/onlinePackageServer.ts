@@ -4,6 +4,7 @@ import { portalDb, isPortalAdmin, portalUser } from './portalAuth';
 import { packageBookings, packageBounds, studentKey, validatePackagePlan, buildPackageSchedule, initialPackagePlan } from './onlinePackagePlan';
 import { onlineClassOpen } from './onlineClassAccess';
 import { koreaToday } from './booking3';
+import { scheduleChangeForEdit } from './onlineScheduleChange';
 export async function packageContext(req:Request,params:{id?:string;uid?:string;student?:string}){
   const db=portalDb(),admin=await isPortalAdmin(req),user=admin?null:await portalUser(req);
   if(!admin&&!user)throw Error('로그인이 필요합니다.');
@@ -49,7 +50,8 @@ export async function packageSave(req:Request,body:any){
   const id=body.id||body.requestKey||randomUUID();if(!/^[\da-f-]{36}$/i.test(id))throw Error('접수 번호를 확인해주세요.');
   const bounds=packageBounds(selected);
   const next={student_name:c.name,student_name_en:c.admin?(body.student_name_en??c.enrollment?.student_name_en):selected[0].english,student_birth_year:c.admin?(body.student_birth_year??c.enrollment?.student_birth_year):null,customer_user_id:c.uid,tutor_id:tutor,level:String(body.level??c.enrollment?.level??'').slice(0,100),notes:c.admin?String(body.notes??c.enrollment?.notes??''): '엄마 앱 신청 · 연수 전후 회차 배분',status:c.admin?(body.status||c.enrollment?.status||'active'):'active',portal_open:c.admin?(body.portal_open??c.enrollment?.portal_open??true):true,start_date:schedule.startDate,end_date:schedule.endDate,used_sessions:schedule.used,duration_weeks:bounds.weeks};
-  const {data,error}=await c.db.rpc('save_online_package_plan',{p_id:id,p_existing:!!body.id,p_snapshot:c.snapshot,p_student_key:studentKey(c.name),p_enrollment:next,p_plan:plan,p_rows:schedule.rows,p_today:koreaToday()});
+  const rows=schedule.rows.map(row=>({...row,schedule_change:scheduleChangeForEdit(c.sessions.find(s=>s.session_number===row.number),row.date,row.time,c.admin?'staff':'parent')}));
+  const {data,error}=await c.db.rpc('save_online_package_plan',{p_id:id,p_existing:!!body.id,p_snapshot:c.snapshot,p_student_key:studentKey(c.name),p_enrollment:next,p_plan:plan,p_rows:rows,p_today:koreaToday()});
   if(error){console.error('[online-package-save]',error.code,error.message);if(error.message.includes('PENDING_REQUEST'))throw Error('검토 중인 일정 변경 요청을 먼저 승인 또는 반려한 후 저장해주세요.');if(error.message.includes('STALE'))throw Error('다른 화면에서 출석부가 변경되었습니다. 새로고침 후 다시 확인해주세요.');if(error.message.includes('SOURCE_USED')||error.code==='23505')throw Error('이미 신청한 연수 또는 수강권입니다. 새로고침 후 기존 수업을 확인해주세요.');if(error.message.includes('TUTOR_CONFLICT'))throw Error('선생님의 다른 수업과 시간이 겹칩니다. 요일·시간 또는 담당 선생님을 변경해주세요.');throw Error('회차와 출석부를 저장하지 못했습니다. 입력 내용은 유지됩니다.');}
   return {ok:true,id:data,sessions_regenerated:schedule.rows.length,summary:schedule.summary};
 }

@@ -94,6 +94,7 @@ export async function POST(req: Request) {
       .from('online_change_requests')
       .insert({
         enrollment_id, customer_user_id,
+        request_source: 'parent',
         req_type: kind,
         session_id: kind === 'single' ? session_id : null,
         req_date: kind === 'single' ? (req_date || null) : null,
