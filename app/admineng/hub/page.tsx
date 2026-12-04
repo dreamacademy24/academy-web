@@ -1,4 +1,5 @@
 "use client";
+import { SPEAKING_CHECK_TITLE } from "@/lib/speakingCheck";
 import StaffPasswordModal from "@/components/StaffPasswordModal";
 import { useState, useEffect, FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -140,7 +141,7 @@ export default function EngHubPage() {
   }
 
   const cards = [
-    { icon: "🎙", title: "스피킹 테스트 확인", desc: "Speaking Test Review · Student recordings", href: "/admineng/speaking-check" },
+    { icon: "🎙", title: "스피킹 테스트 확인", desc: SPEAKING_CHECK_TITLE + " · Student recordings", href: "/admineng/speaking-check" },
     ...(staff&&expenseAccount===staff.username?[{icon:'EXP',title:'Expenses',desc:'Add expense · My submissions · Classification guide',href:'/admineng/expenses'}]:[]),
     ...(staff && certificateAccount === staff.username ? [{ icon: "📜", title: "Certificates", desc: "Admission letters · Forms · Print / PDF", href: "/admineng/certificates" }] : []),
     { icon: "ME", title: "Personal profile · Pay", desc: "My details · Timecard · Send to HR · Payslips", href: "/admineng/my-profile" },

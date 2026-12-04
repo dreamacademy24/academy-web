@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type {SpeakingQuestion} from '@/lib/speakingCheck';
-import {isSpeakingAge, SPEAKING_MAX_AGE, speakingTopic} from '@/lib/speakingCheck';
+import {isSpeakingAge, SPEAKING_MAX_AGE, SPEAKING_CHECK_TITLE, speakingTopic} from '@/lib/speakingCheck';
 import css from './speaking.module.css';
 type Answer={question_id:string;kind:string};
 type Session={id:string;token:string;name:string;status:string;questions:SpeakingQuestion[];answers:Answer[]};
@@ -80,7 +80,7 @@ export default function SpeakingCheck(){
  });}
  function reset(){stopVoice();clearClip();try{sessionStorage.removeItem(KEY);}catch{}setSession(null);setScreen('intro');setName('');setAgeInput('');setConsent(false);setError('');setNotice('');}
  const categories:Record<string,string>={personal:'나의 이야기',explain:'단어 설명하기',sentence:'문장 만들기',compare:'그림 설명하기',roleplay:'그림 설명하기'};
- return <main className={css.root}><header className={css.header}><a href="/">✦ DREAM ACADEMY</a><span>방문 전 스피킹 체크</span></header>
+ return <main className={css.root}><header className={css.header}><a href="/">✦ DREAM ACADEMY</a><span lang="en">{SPEAKING_CHECK_TITLE}</span></header>
  <div className={css.shell}>{screen!=='intro'&&screen!=='done'&&<div className={css.progress}><span>{session?.name} · {screen==='practice'?'마이크 준비':screen==='review'?'제출 확인':`${index+1} / 10`}</span><progress max={10} value={session?.answers.length||0}/></div>}
  {error&&<div role="alert" className={css.error}>{error}</div>}{notice&&<p role="status" className={css.notice}>{notice}</p>}
  {screen==='intro'&&<div className={css.intro}><div><span className={css.eyebrow}>HELLO, EXPLORER!</span><h1>드림이와 먼저<br/>이야기해 볼까요?</h1><p>아카데미에 오기 전, 아이의 영어 말하기를 살펴보고 수업을 준비하는 짧은 체크예요.</p><div className={css.tags}><span>10문항</span><span>약 5~10분</span><span>설치 없이 시작</span></div><img className={css.hero} src="/learning/tree-house/dreamy-wave.webp" alt="손을 흔드는 드림이"/></div><section className={css.card}>

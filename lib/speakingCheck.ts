@@ -1,4 +1,5 @@
 export type SpeakingQuestion={id:string;kind:string;group:string;prompt:string;ko:string;source:string;word:string|null;image:string|null;audio:string};
+export const SPEAKING_CHECK_TITLE = 'Pre-arrival Placement Test';
 export const SPEAKING_VERSION='purple-scan-20261204-v3';
 export const questionBank:SpeakingQuestion[]=[
   {
