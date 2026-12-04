@@ -2,7 +2,7 @@
 import { useState } from "react";
 
 // 직원 본인 비밀번호 변경 (DB 저장, /api/staff/password) — 현지직원용 영어 + 한글 병기
-export default function StaffPasswordModal({ force, onClose, onDone }: { force?: boolean; onClose: () => void; onDone?: () => void }) {
+export default function StaffPasswordModal({ force, onClose, onDone, englishOnly = false }: { force?: boolean; onClose: () => void; onDone?: () => void; englishOnly?: boolean }) {
   const [cur, setCur] = useState(""); const [nx, setNx] = useState(""); const [nx2, setNx2] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [ok, setOk] = useState(false);
   const go = async () => {
@@ -13,7 +13,11 @@ export default function StaffPasswordModal({ force, onClose, onDone }: { force?:
     try {
       const r = await fetch("/api/staff/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ current: cur, next: nx }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "Could not change password.");
+      if (!r.ok) {
+        const message = typeof j.error === "string" ? j.error : "";
+        const useGenericMessage = !message || (englishOnly && r.status >= 500);
+        throw new Error(useGenericMessage ? "Could not change password." : englishOnly ? message.split(" / ", 1)[0] : message);
+      }
       setOk(true); onDone?.();
       setTimeout(onClose, 1500);
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }

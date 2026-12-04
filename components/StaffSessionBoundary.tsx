@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {clearStoredStaffIdentity,openStaffSignIn,storeVerifiedStaff} from '@/lib/staffSessionClient';
-export default function StaffSessionBoundary({children,requiredRole}:{children:React.ReactNode;requiredRole?:string}){
+export default function StaffSessionBoundary({children,requiredRole,englishOnly=false}:{children:React.ReactNode;requiredRole?:string;englishOnly?:boolean}){
  const [state,setState]=useState<'loading'|'ready'|'signin'|'error'|'forbidden'>('loading');
  const [connectionError,setConnectionError]=useState(false);
  const [retryAttempt,setRetryAttempt]=useState(0);
@@ -41,13 +41,42 @@ export default function StaffSessionBoundary({children,requiredRole}:{children:R
   window.addEventListener('storage',changed);
   return()=>window.removeEventListener('storage',changed);
  },[check,state]);
- if(state==='ready')return <>{connectionError&&<p role="status" style={{padding:12,background:'#fff7df'}}>로그인 서버 연결을 다시 확인하고 있습니다. / Checking connection. <button onClick={()=>void check()}>다시 확인 / Retry</button></p>}{children}</>;
+ const label = (english: string, bilingual: string) => englishOnly ? english : bilingual;
+ const retryLabel = label('Retry', '다시 확인 / Retry');
+
+ if(state==='ready')return <>
+  {connectionError&&<p role="status" style={{padding:12,background:'#fff7df'}}>
+   {label('Checking connection.', '로그인 서버 연결을 다시 확인하고 있습니다. / Checking connection.')}{' '}
+   <button onClick={()=>void check()}>{retryLabel}</button>
+  </p>}
+  {children}
+ </>;
+
+ const copy = {
+  loading: {
+   title: label('Loading', '화면을 불러오는 중입니다 · Loading'),
+   message: label('Please wait.', '잠시만 기다려주세요. / Please wait.'),
+  },
+  signin: {
+   title: label('Sign in', '로그인 연결이 필요합니다 · Sign in'),
+   message: label('Sign in to return to this page.', '이 브라우저의 서버 로그인이 만료되었거나 연결되지 않았습니다. 로그인하면 지금 보던 화면으로 돌아옵니다. / Sign in to return to this page.'),
+  },
+  forbidden: {
+   title: label('Access restricted', '접근 권한 확인 · Access restricted'),
+   message: label('This page is not available for this account.', '현재 계정에서 사용할 수 없는 화면입니다. / This page is not available for this account.'),
+  },
+  error: {
+   title: label('Connection unavailable', '서버 연결 확인 · Connection unavailable'),
+   message: label('Please try connecting again.', '일시적으로 로그인 서버에 연결하지 못했습니다. 아래 버튼으로 다시 확인해주세요. / Please retry; this is not a sign-out.'),
+  },
+ }[state];
+
  return <section style={{maxWidth:620,margin:'60px auto',padding:28,lineHeight:1.8,fontFamily:'Arial, sans-serif',color:'#243b53'}}>
-  <h2>{state==='loading'?'화면을 불러오는 중입니다 · Loading':state==='signin'?'로그인 연결이 필요합니다 · Sign in':state==='forbidden'?'접근 권한 확인 · Access restricted':'서버 연결 확인 · Connection unavailable'}</h2>
-  <p role={state==='error'?'alert':'status'}>{state==='signin'?'이 브라우저의 서버 로그인이 만료되었거나 연결되지 않았습니다. 로그인하면 지금 보던 화면으로 돌아옵니다. / Sign in to return to this page.':state==='error'?'일시적으로 로그인 서버에 연결하지 못했습니다. 아래 버튼으로 다시 확인해주세요. / Please retry; this is not a sign-out.':state==='forbidden'?'현재 계정에서 사용할 수 없는 화면입니다. / This page is not available for this account.':'잠시만 기다려주세요. / Please wait.'}</p>
-  {state==='signin'&&<button onClick={openStaffSignIn}>로그인하고 돌아오기 / Sign in and return</button>}
-  {state==='error'&&<button onClick={()=>void check()}>다시 확인 / Retry</button>}
-  {state==='forbidden'&&<button onClick={openStaffSignIn}>내 홈으로 / My home</button>}
+  <h2>{copy.title}</h2>
+  <p role={state==='error'?'alert':'status'}>{copy.message}</p>
+  {state==='signin'&&<button onClick={openStaffSignIn}>{label('Sign in and return', '로그인하고 돌아오기 / Sign in and return')}</button>}
+  {state==='error'&&<button onClick={()=>void check()}>{retryLabel}</button>}
+  {state==='forbidden'&&<button onClick={openStaffSignIn}>{label('My home', '내 홈으로 / My home')}</button>}
  </section>;
 }
 

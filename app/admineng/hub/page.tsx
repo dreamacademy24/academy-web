@@ -141,12 +141,12 @@ export default function EngHubPage() {
   }
 
   const cards = [
-    { icon: "🎙", title: "스피킹 테스트 확인", desc: SPEAKING_CHECK_TITLE + " · Student recordings", href: "/admineng/speaking-check" },
+    { icon: "🎙", title: SPEAKING_CHECK_TITLE, desc: "Listen to student recordings", href: "/admineng/speaking-check" },
     ...(staff&&expenseAccount===staff.username?[{icon:'EXP',title:'Expenses',desc:'Add expense · My submissions · Classification guide',href:'/admineng/expenses'}]:[]),
     ...(staff && certificateAccount === staff.username ? [{ icon: "📜", title: "Certificates", desc: "Admission letters · Forms · Print / PDF", href: "/admineng/certificates" }] : []),
     { icon: "ME", title: "Personal profile · Pay", desc: "My details · Timecard · Send to HR · Payslips", href: "/admineng/my-profile" },
     ...(staff && hrAccount === staff.username ? [{ icon: "HR", title: "HR · Payroll", desc: "Employee records · Payroll · HR sign-in", href: "/admin/HR" }] : []),
-    { icon: "📢", title: "Announcements", desc: "Staff updates · Guides · 공지사항", href: "/admineng/notices" },
+    { icon: "📢", title: "Announcements", desc: "Staff updates and guides", href: "/admineng/notices" },
     { icon: "🌱", title: "My Students", desc: "Student care · Visit history · Care team", href: "/staff/students" },
     { icon: "🗓", title: "Class Schedule", desc: "By teacher · By student · Print", href: "/admineng/class-schedule" },
     { icon: "🎧", title: "Online Class", desc: "Attendance · Weekly Schedule", href: "/admin/online-class-attendance" },
@@ -225,6 +225,7 @@ export default function EngHubPage() {
 .hub-card{border-radius:12px;padding:16px 18px;cursor:pointer;border:1px solid #e2e8f0;transition:all 180ms;display:flex;align-items:center;gap:12px;background:#fff;color:#1a1a2e;box-shadow:0 2px 12px rgba(0,0,0,0.05)}
 .hub-card:hover{border-color:#1a6fc4;transform:translateY(-2px);box-shadow:0 4px 20px rgba(26,111,196,0.1)}
 .hub-card .ic{font-size:26px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;flex-shrink:0;background:#f1f5f9}
+.hub-card .tx{min-width:0}
 .hub-card h2{font-size:14px;font-weight:800;margin-bottom:2px}
 .hub-card p{font-size:11px;line-height:1.4;opacity:0.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hub-foot{display:flex;align-items:center;gap:16px;padding-top:16px;border-top:1px solid #e2e8f0}
@@ -248,7 +249,7 @@ export default function EngHubPage() {
         <button className="hub-logout" style={{ marginLeft: 8 }} onClick={logout}>Sign Out</button>
       </div>
 
-      {pwOpen && <StaffPasswordModal force={pwForce} onClose={() => { setPwOpen(false); setPwForce(false); }} />}
+      {pwOpen && <StaffPasswordModal englishOnly force={pwForce} onClose={() => { setPwOpen(false); setPwForce(false); }} />}
       <nav className="hub-grid" aria-label="Staff menu">
         {cards.map((c, i) => ["/admineng/expenses", "/admineng/speaking-check"].includes(c.href) ? (
           <a key={c.href} className="hub-card" href={c.href} aria-label={c.title} style={{position:"relative",textDecoration:"none"}}>

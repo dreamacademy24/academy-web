@@ -1,6 +1,11 @@
 import {portalDb} from '@/lib/portalAuth';
-import {reply,reviewer,unavailable,BUCKET,uuid} from '@/lib/speakingCheckServer';
+import {reply,reviewer,BUCKET,uuid} from '@/lib/speakingCheckServer';
 import type {SpeakingQuestion} from '@/lib/speakingCheck';
+
+function unavailable() {
+ return reply({error:'The placement test review service is unavailable. Please try again.'},503);
+}
+
 export async function GET(req:Request){try{
  if(!await reviewer(req))return reply({error:'Staff sign-in required.'},401);
  const db=portalDb();const p=new URL(req.url).searchParams;const id=p.get('id');
