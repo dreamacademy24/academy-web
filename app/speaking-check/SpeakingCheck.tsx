@@ -34,7 +34,7 @@ export default function SpeakingCheck(){
  async function guard(fn:()=>Promise<void>){if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'연결을 확인하고 다시 시도해 주세요.');}finally{busyRef.current=false;if(mounted.current)setBusy(false);}}
  async function play(question:SpeakingQuestion){
   stopVoice();setError('');setSpeaking(true);const run=voiceRun.current;
-  const tracks = [{url: question.audio, rate: 0.96}];
+  const tracks = [{url: question.audio, rate: 0.93}];
   if (question.image) tracks.push({url: '/speaking-check/audio/picture-ko.mp3', rate: 1});
 
   for(const track of tracks){if(run!==voiceRun.current)break;try{
