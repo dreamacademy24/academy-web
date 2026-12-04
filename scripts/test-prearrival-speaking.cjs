@@ -18,6 +18,14 @@ for(const id of ['home','home-like','home-important'])assert.equal(speakingTopic
 assert.equal(speakingTopic('travel-favorite'),'Travel Experiences');
 assert.equal(speakingTopic('smartphones'),'Weekdays & Technology');
 assert.equal(speakingTopic('compare'),undefined);
+const compare=questionBank.find(q=>q.id==='compare');
+assert.equal(compare.prompt,'Please describe the differences between the two pictures in English.');
+assert.equal(compare.audio,'/speaking-check/audio/compare-en-v2.mp3');
+const scenario=questionBank.find(q=>q.id==='lost-mom');
+assert.match(scenario.prompt,/amusement park/);
+assert.match(scenario.prompt,/ask them to help you find your mother/);
+assert.equal(scenario.audio,'/speaking-check/audio/lost-mom-en-v2.mp3');
+assert(questionBank.every(q=>!('ko' in q)&&!('koAudio' in q)));
 for(const age of ['younger','older'])for(let seed=0;seed<30;seed++){const q=chooseQuestions(age,seed);assert.equal(q.length,10);assert.equal(new Set(q.map(x=>x.id)).size,10);assert.equal(q.filter(x=>x.image).length,2);assert.deepEqual(q.slice(0,2).map(x=>x.id),['home','home-like']);assert.equal(q[2].group,age);assert(q.slice(3).every(x=>x.group==='both'));}
 for(const q of questionBank){assert(fs.statSync('public'+q.audio).size>1000);if(q.image)assert(fs.existsSync('public'+q.image));}
 for(const age of [0,5,10,11,17,120])assert(isSpeakingAge(age));

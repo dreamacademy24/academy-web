@@ -10,7 +10,7 @@ export default function SpeakingCheck(){
  const [session,setSession]=useState<Session|null>(null),[name,setName]=useState(''),[ageInput,setAgeInput]=useState(''),[consent,setConsent]=useState(false);
  const [screen,setScreen]=useState<'intro'|'practice'|'question'|'review'|'done'>('intro');
  const [index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [recording,setRecording]=useState(false),[speaking,setSpeaking]=useState(false),[seconds,setSeconds]=useState(0),[clip,setClip]=useState<{blob:Blob;url:string;duration:number;attempt:string}|null>(null),[translated,setTranslated]=useState(false);
+ const [recording,setRecording]=useState(false),[speaking,setSpeaking]=useState(false),[seconds,setSeconds]=useState(0),[clip,setClip]=useState<{blob:Blob;url:string;duration:number;attempt:string}|null>(null);
  const recorder=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),voice=useRef<HTMLAudioElement|null>(null),timer=useRef<ReturnType<typeof setInterval>|null>(null),voiceRun=useRef(0);
  const reviewReturn=useRef(false);
  const mounted=useRef(true),busyRef=useRef(false),clipRef=useRef(clip);
@@ -32,24 +32,30 @@ export default function SpeakingCheck(){
  }
  useEffect(()=>{let active=true;try{const saved=sessionStorage.getItem(KEY);if(saved){const old=JSON.parse(saved) as Session;setBusy(true);void api(undefined,old).then(data=>{if(!active)return;const s={...data,token:old.token};setSession(s);setName(s.name);setScreen(s.status==='draft'?'intro':'done');setNotice(s.status==='draft'?'저장된 테스트가 있어요. 이어서 할 수 있어요.':'');}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});}}catch{setNotice('이 브라우저에서는 창을 닫으면 이어하기가 어려울 수 있어요.');}return()=>{active=false;};},[]);
  async function guard(fn:()=>Promise<void>){if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'연결을 확인하고 다시 시도해 주세요.');}finally{busyRef.current=false;if(mounted.current)setBusy(false);}}
- async function play(question:SpeakingQuestion){
-  stopVoice();setError('');setSpeaking(true);const run=voiceRun.current;
-  const tracks = [{url: question.audio, rate: 0.93}];
-  if (question.image) tracks.push({url: '/speaking-check/audio/picture-ko.mp3', rate: 1});
+ async function play(question: SpeakingQuestion) {
+  stopVoice();
+  setError('');
+  setSpeaking(true);
+  const run = voiceRun.current;
+  const audio = new Audio(question.audio);
+  audio.defaultPlaybackRate = 0.93;
+  audio.playbackRate = 0.93;
+  audio.preservesPitch = true;
+  voice.current = audio;
 
-  for(const track of tracks){if(run!==voiceRun.current)break;try{
-    await new Promise<void>((resolve,reject)=>{
-     const audio = new Audio(track.url);
-     audio.defaultPlaybackRate = track.rate;
-     audio.playbackRate = track.rate;
-     audio.preservesPitch = true;
-     voice.current = audio;
-     audio.onended = () => resolve();
-     audio.onerror = () => reject(new Error('audio'));
-     void audio.play().catch(reject);
-    });
-   }catch{if(run!==voiceRun.current)break;setNotice('음성 재생을 다시 눌러 주세요. 소리가 안 나면 기기의 소리 설정을 확인해 주세요.');break;}}
-  if(run===voiceRun.current)setSpeaking(false);
+  try {
+   await new Promise<void>((resolve, reject) => {
+    audio.onended = () => resolve();
+    audio.onerror = () => reject(new Error('Audio could not be loaded'));
+    void audio.play().catch(reject);
+   });
+  } catch {
+   if (run === voiceRun.current) {
+    setNotice('음성 재생을 다시 눌러 주세요. 소리가 안 나면 기기의 소리 설정을 확인해 주세요.');
+   }
+  } finally {
+   if (run === voiceRun.current) setSpeaking(false);
+  }
  }
  async function record(){
   stopVoice();setError('');setNotice('');
@@ -69,17 +75,17 @@ export default function SpeakingCheck(){
    r.start(500);setRecording(true);setSeconds(0);timer.current=setInterval(()=>{setSeconds(Math.min(90,Math.floor((performance.now()-start)/1000)));if(performance.now()-start>=89000)stopRecord();},250);
   });
  }
- function goQuestion(s:Session,i:number){clearClip();setTranslated(false);setNotice('');setIndex(i);setScreen('question');void play(s.questions[i]);}
+ function goQuestion(s:Session,i:number){clearClip();setNotice('');setIndex(i);setScreen('question');void play(s.questions[i]);}
  function begin(){void guard(async()=>{let s=session;if(!s){if(!validAge)throw new Error('아이의 현재 만 나이를 숫자로 입력해 주세요.');s=await api({action:'start',name,ageYears,consent},null);setSession(s);try{sessionStorage.setItem(KEY,JSON.stringify({id:s!.id,token:s!.token}));}catch{setNotice('창을 닫지 않고 끝까지 진행해 주세요.');}}setScreen('practice');});}
  function first(){if(!session)return;stopVoice();const i=session.questions.findIndex(x=>!session.answers.some(a=>a.question_id===x.id));if(i<0){clearClip();setScreen('review');}else goQuestion(session,i);}
  function save(kind:'recorded'|'skipped'){if(!session||!q)return;if(kind==='skipped'&&clip&&!confirm('녹음을 사용하지 않고 “잘 모르겠어요”로 남길까요?'))return;
- void guard(async()=>{stopVoice();const f=new FormData();f.set('id',session.id);f.set('questionId',q.id);f.set('kind',kind);f.set('attemptId',kind==='recorded'&&clip?clip.attempt:crypto.randomUUID());f.set('translationUsed',String(translated||!!q.image));
+ void guard(async()=>{stopVoice();const f=new FormData();f.set('id',session.id);f.set('questionId',q.id);f.set('kind',kind);f.set('attemptId',kind==='recorded'&&clip?clip.attempt:crypto.randomUUID());
  if(kind==='recorded'){if(!clip)throw new Error('먼저 녹음해 주세요.');f.set('file',clip.blob,'answer');f.set('duration',String(clip.duration));}
- await api(f);const s={...session,answers:[...session.answers.filter(a=>a.question_id!==q.id),{question_id:q.id,kind}]};setSession(s);clearClip();setTranslated(false);
+ await api(f);const s={...session,answers:[...session.answers.filter(a=>a.question_id!==q.id),{question_id:q.id,kind}]};setSession(s);clearClip();
  if(reviewReturn.current){reviewReturn.current=false;stopVoice();setScreen('review');}else if(index+1<session.questions.length)goQuestion(s,index+1);else{stopVoice();setScreen('review');}
  });}
  function reset(){stopVoice();clearClip();try{sessionStorage.removeItem(KEY);}catch{}setSession(null);setScreen('intro');setName('');setAgeInput('');setConsent(false);setError('');setNotice('');}
- const categories:Record<string,string>={personal:'나의 이야기',explain:'단어 설명하기',sentence:'문장 만들기',compare:'그림 설명하기',roleplay:'그림 설명하기'};
+ const categories:Record<string,string>={personal:'Personal questions',explain:'Explain a word',sentence:'Make a sentence',compare:'Compare two pictures',roleplay:'Role-play'};
  return <main className={css.root}><header className={css.header}><a href="/">✦ DREAM ACADEMY</a><span lang="en">{SPEAKING_CHECK_TITLE}</span></header>
  <div className={css.shell}>{screen!=='intro'&&screen!=='done'&&<div className={css.progress}><span>{session?.name} · {screen==='practice'?'마이크 준비':screen==='review'?'제출 확인':`${index+1} / 10`}</span><progress max={10} value={session?.answers.length||0}/></div>}
  {error&&<div role="alert" className={css.error}>{error}</div>}{notice&&<p role="status" className={css.notice}>{notice}</p>}
@@ -93,8 +99,12 @@ export default function SpeakingCheck(){
   : '오늘 기준으로 아이의 만 나이를 숫자로 입력해 주세요.'}</p><label className={css.consent}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>보호자로서 아이의 이름·만 나이·녹음 답변을 아카데미 직원이 수업 준비를 위해 확인하는 데 동의합니다.</span></label><p className={css.small}>녹음은 공개되지 않습니다. 제출 내용 확인·삭제는 아카데미에 아이 이름과 접수번호로 문의해 주세요.</p><button className={css.primary} disabled={busy||!name.trim()||!validAge||!consent}>{busy?'준비 중…':'드림이 만나기 →'}</button></form>}
  </section></div>}
  {screen==='practice'&&<section className={css.card}><h1>먼저, 마이크를 확인해요</h1><p>아무 말이나 짧게 녹음하고 내 목소리가 잘 들리는지 확인해 주세요. 이 연습 녹음은 제출하지 않아요.</p><img className={css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div className={css.controls}>{recording?<button className={css.recording} onClick={stopRecord}>■ 녹음 끝내기 · {seconds}초</button>:<button disabled={busy} onClick={()=>void record()}>● {clip?'다시 연습하기':'마이크 확인하기'}</button>}{clip&&<audio controls src={clip.url}/>}</div><button className={css.primary} disabled={!clip||busy||recording} onClick={first}>잘 들려요 · 시작하기 →</button><p className={css.small}>마이크 허용 창이 나오면 ‘허용’을 눌러 주세요. 소리가 없으면 기기의 마이크 설정을 확인해 주세요.</p></section>}
- {screen==='question'&&q&&<section className={css.card}><div className={css.dreamy}><img className={speaking?css.talking:css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div><span className={css.eyebrow}>DREAMY · {q.id==='home'||q.id==='home-like'?'Easy':categories[q.kind]}</span>{topic&&<p className={css.topic} lang="en">{topic}</p>}<h1 className={css.prompt}>{q.prompt}</h1>{q.image?<p>{q.ko}</p>:<><button className={css.textButton} disabled={busy||recording} onClick={()=>setTranslated(true)}>한국어 안내 보기</button>{translated&&<p>{q.ko}</p>}</>}<button disabled={busy||recording} onClick={()=>void play(q)}>{speaking?'↻ 처음부터 듣기':'♪ 질문 다시 듣기'}</button></div></div>
- {q.image&&<img className={css.picture} src={q.image} alt={q.id==='compare'?'영어로 설명할 두 도시 그림':'영어로 설명할 상황 그림'}/>}
+ {screen==='question'&&q&&<section className={q.kind==='roleplay'?css.card+' '+css.roleplay:css.card}><div className={css.dreamy}><img className={speaking?css.talking:css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div><span className={css.eyebrow}>DREAMY · {q.id==='home'||q.id==='home-like'?'Easy':categories[q.kind]}</span>{topic&&<p className={css.topic} lang="en">{topic}</p>}<h1 className={css.prompt} lang="en">{q.prompt}</h1><button disabled={busy||recording} onClick={()=>void play(q)}>{speaking?'↻ 처음부터 듣기':'♪ 질문 다시 듣기'}</button></div></div>
+ {q.image && (q.id === 'compare' ? (
+  <figure className={css.comparisonPicture}>
+   <img className={css.picture} src={q.image} alt="Two city scenes to compare"/>
+  </figure>
+ ) : <img className={css.picture} src={q.image} alt="A child on a park path"/>)}
  {q.word&&<div className={css.word}>{q.word}</div>}
  <div className={css.controls}>{recording?<button className={css.recording} onClick={stopRecord}>■ 녹음 끝내기 · {seconds} / 90초</button>:<button disabled={busy||speaking} onClick={()=>void record()}>● {clip?'다시 녹음하기':'내 목소리 녹음하기'}</button>}{clip&&<audio controls src={clip.url}/>}</div>
  <p className={css.small}>{recording?'편하게 말한 뒤 녹음 끝내기를 눌러 주세요.':speaking?'드림이의 안내가 끝나면 녹음을 시작해요.':clip?'내 목소리를 들어보고 다음으로 넘어가요.':'생각할 시간이 필요하면 천천히 준비해도 좋아요.'}</p>
