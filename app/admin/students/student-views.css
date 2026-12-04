@@ -99,3 +99,4 @@
 
 /* Compact student calendar labels, shared by screen and print. */
 .sl-month-table .sl-event-names{gap:2px;margin-top:3px}.sl-month-table td:nth-child(2) .sl-event-names,.sl-month-table td:last-child .sl-event-names{gap:2px}.sl-month-table .sl-event-student{padding:2px 3px;line-height:1.25;font-size:11px;border-radius:2px}.sl-event-meta{display:inline;font-size:9px;font-weight:400;margin-left:2px;white-space:nowrap}.sl-month-table .sl-day{min-height:48px;padding:3px}.sl-month-table .sl-event{padding:3px}@media print{.sl-month-table .sl-event-student{font-size:9px;padding:1px 2px;line-height:1.2}.sl-event-meta{font-size:7.5px;margin-left:1px}.sl-month-table .sl-day{min-height:30px}}
+.sl-month-table .sl-event-meta{display:inline;font-size:9px;line-height:inherit;margin:0 0 0 2px}.sl-month-table .sl-event-student{white-space:nowrap}@media print{.sl-month-table .sl-event-meta{font-size:7.5px}}
