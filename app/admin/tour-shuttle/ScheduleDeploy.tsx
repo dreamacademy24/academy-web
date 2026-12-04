@@ -3,7 +3,7 @@ import { getShSlots, shuttleDescription, SHUTTLE_PRESERVED_DATES } from '@/lib/s
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { toastErr } from "@/lib/toast";
 import { createClient } from "@supabase/supabase-js";
-import { readRouteDescription } from '@/lib/shuttleRoute';
+import { ILCORSO_APPLICATION_NAME, readRouteDescription, writeRouteDescription } from '@/lib/shuttleRoute';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -90,6 +90,8 @@ export default function ScheduleDeploy() {
   const [editing, setEditing] = useState<ScheduleItem | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editDisplayName, setEditDisplayName] = useState("");
+  const [editRoute, setEditRoute] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
   // 장소 직접 추가 모달 상태
@@ -201,9 +203,12 @@ export default function ScheduleDeploy() {
   }
 
   function openEdit(it: ScheduleItem) {
+    const description = readRouteDescription(it.description || "");
     setEditing(it);
     setEditTitle(it.title);
-    setEditDesc(it.description || "");
+    setEditDesc(description.body);
+    setEditDisplayName(description.displayName || "");
+    setEditRoute(description.route || "");
   }
   function closeEdit() {
     setEditing(null); setEditTitle(""); setEditDesc("");
@@ -211,9 +216,10 @@ export default function ScheduleDeploy() {
   async function saveEdit() {
     if (!editing) return;
     setEditSaving(true);
+    const description = writeRouteDescription(editDesc, editDisplayName, editRoute);
     const { error } = await supabase
       .from("schedule_items")
-      .update({ title: editTitle.trim(), description: editDesc.trim() || null })
+      .update({ title: editTitle.trim(), description: description || null })
       .eq("id", editing.id);
     setEditSaving(false);
     if (error) { toastErr("저장 실패: " + error.message); return; }
@@ -427,20 +433,38 @@ export default function ScheduleDeploy() {
             <div style={{fontSize:11.5,color:"#6b7c93",marginBottom:10}}>
               날짜: <b style={{color:"#1a1a2e"}}>{editing.date}</b>
             </div>
-            <label style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>제목</label>
+            <label htmlFor="shuttle-edit-title" style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>신청 연결 이름</label>
             <input
+              id="shuttle-edit-title"
               value={editTitle}
+              readOnly={editing.title === ILCORSO_APPLICATION_NAME}
               onChange={e => setEditTitle(e.target.value)}
               style={{width:"100%",padding:"9px 11px",border:"1px solid #e2e8f0",borderRadius:8,fontSize:13,fontFamily:"inherit",marginBottom:12,outline:"none"}}
             />
-            <label style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>출발·복귀 및 노선 안내</label>
-            <p style={{fontSize:12,color:'#475569'}}>첫 줄은 출발·복귀, 다음 줄은 ‘노선명: 뉴타운’, ‘노선: 시간 장소 → 시간 장소’로 입력하세요. H마트 신청 연결은 기존 항목 이름을 유지해야 합니다. 배포된 일정은 저장 즉시 반영됩니다.</p>
-            <textarea rows={6}
+            <label htmlFor="shuttle-edit-display" style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>고객에게 보이는 노선명</label>
+            <input
+              id="shuttle-edit-display"
+              value={editDisplayName}
+              onChange={e => setEditDisplayName(e.target.value)}
+              placeholder="예: SM씨사이드몰·일콜소"
+              style={{width:"100%",padding:"9px 11px",border:"1px solid #e2e8f0",borderRadius:8,fontSize:13,fontFamily:"inherit",marginBottom:12,outline:"none"}}
+            />
+            <label htmlFor="shuttle-edit-timing" style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>출발·복귀 안내</label>
+            <textarea id="shuttle-edit-timing" rows={2}
               value={editDesc}
               onChange={e => setEditDesc(e.target.value)}
-              placeholder="10:00am 또는 10:00am - 추가 설명"
+              placeholder="출발 4:00pm · 복귀 2시간 30분 후"
+              style={{width:"100%",padding:"9px 11px",border:"1px solid #e2e8f0",borderRadius:8,fontSize:13,fontFamily:"inherit",marginBottom:12,outline:"none"}}
+            />
+            <label htmlFor="shuttle-edit-route" style={{display:"block",fontSize:11.5,fontWeight:700,color:"#475569",marginBottom:5}}>경유지와 복귀 동선</label>
+            <input
+              id="shuttle-edit-route"
+              value={editRoute}
+              onChange={e => setEditRoute(e.target.value)}
+              placeholder="출발지 → 경유지 → 목적지 → 복귀"
               style={{width:"100%",padding:"9px 11px",border:"1px solid #e2e8f0",borderRadius:8,fontSize:13,fontFamily:"inherit",marginBottom:16,outline:"none"}}
             />
+            <p style={{fontSize:12,color:'#475569',marginTop:0}}>공개 이름만 바꿀 때는 신청 연결 이름을 유지해 주세요. 배포된 일정은 저장 즉시 반영됩니다.</p>
             <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
               <button
                 onClick={deleteEdit}

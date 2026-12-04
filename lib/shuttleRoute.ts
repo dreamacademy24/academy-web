@@ -1,4 +1,10 @@
 // Route presentation is separate from the stable application destination.
+export const ILCORSO_APPLICATION_NAME = '일콜소 (Il Corso)';
+export const ILCORSO_PRESENTATION = {
+  displayName: 'SM씨사이드몰·일콜소',
+  route: '16:00 드림센터 출발 → SM씨사이드몰 → 일콜소 도착 → 도착 후 2시간 30분 뒤 출발 → 드림센터 복귀',
+};
+
 export function defaultHmartRoute(date: string) {
   const dow = new Date(date + 'T00:00:00Z').getUTCDay();
   if (date < '2026-11-30' || ![1, 3, 5].includes(dow)) return null;
@@ -16,7 +22,12 @@ export function routeDescription(date: string) {
   return route ? `출발 ${route.time} · 복귀 ${route.return}\n노선명: ${route.displayName}\n노선: ${route.route}` : '10:00am';
 }
 export function readRouteDescription(description: string) {
-  const lines = description.split('\n');
-  return { timing: lines.find(s => !s.startsWith('노선명:') && !s.startsWith('노선:')) || '', displayName: lines.find(s => s.startsWith('노선명:'))?.slice(4).trim(),
+  const lines = description.split(/\r?\n/);
+  const bodyLines = lines.filter(s => !s.startsWith('노선명:') && !s.startsWith('노선:'));
+  return { timing: bodyLines[0] || '', body: bodyLines.join('\n'), displayName: lines.find(s => s.startsWith('노선명:'))?.slice(4).trim(),
     route: lines.find(s => s.startsWith('노선:'))?.slice(3).trim() };
+}
+
+export function writeRouteDescription(timing: string, displayName?: string, route?: string) {
+  return [timing.trim(), displayName?.trim() && `노선명: ${displayName.trim()}`, route?.trim() && `노선: ${route.trim()}`].filter(Boolean).join('\n');
 }
