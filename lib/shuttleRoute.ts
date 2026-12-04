@@ -2,8 +2,19 @@
 export const ILCORSO_APPLICATION_NAME = '일콜소 (Il Corso)';
 export const ILCORSO_PRESENTATION = {
   displayName: 'SM씨사이드몰·일콜소',
-  route: '16:00 드림센터 출발 → SM씨사이드몰 → 일콜소 도착 → 도착 후 2시간 30분 뒤 출발 → 드림센터 복귀',
+  route: '16:00 제이파크 로비 출발 → 16:10 드림하우스 탑승 → SM씨사이드몰 → 일콜소 도착 → 도착 후 2시간 30분 뒤 출발 → 드림센터 복귀',
 };
+
+export function readIlCorsoBoardings(tourName: string, route?: string) {
+  if (tourName !== ILCORSO_APPLICATION_NAME || !route) return null;
+  const [first, second] = route.split(/\s*→\s*/);
+  const jaypark = first.match(/^((?:[01]\d|2[0-3]):[0-5]\d) 제이파크 로비 출발$/)?.[1];
+  const dreamhouse = second?.match(/^((?:[01]\d|2[0-3]):[0-5]\d) 드림하우스 탑승$/)?.[1];
+  return jaypark && dreamhouse ? {
+    jaypark: { place: '제이파크 로비', time: jaypark },
+    dreamhouse: { place: '드림하우스', time: dreamhouse },
+  } : null;
+}
 
 export function defaultHmartRoute(date: string) {
   const dow = new Date(date + 'T00:00:00Z').getUTCDay();

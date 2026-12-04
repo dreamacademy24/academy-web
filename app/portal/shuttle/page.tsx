@@ -11,7 +11,7 @@ import { toastOk, toastErr } from "@/lib/toast";
 import { shuttleMonthKeys, SHUTTLE_SPECIAL_MSG, type ShSlot } from "@/lib/shuttleTours";
 
 import { usePublishedShuttle } from "@/lib/usePublishedShuttle";
-import { ILCORSO_APPLICATION_NAME } from "@/lib/shuttleRoute";
+import { ILCORSO_APPLICATION_NAME, readIlCorsoBoardings } from "@/lib/shuttleRoute";
 
 function slotSlug(name: string): string {
   if (name.startsWith('H-Mart')) return 'hmart';
@@ -74,7 +74,7 @@ const ALL_MONTHS = shuttleMonthKeys('2026-05', (new Date().getFullYear()+1)+'-12
 
 interface PortalSession { booking_id: string; guest_name: string; expires: number }
 
-type SelectedTour = { value: string; tourName: string; date: string; departTime: string; people: number };
+type SelectedTour = { value: string; tourName: string; displayName?: string; route?: string; date: string; departTime: string; people: number };
 
 export default function PortalShuttlePage() {
   const { getSlots, loading: scheduleLoading, error: scheduleError } = usePublishedShuttle();
@@ -210,6 +210,13 @@ export default function PortalShuttlePage() {
     setAccordionState((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  function ilCorsoBoarding(tourName: string, route: string | undefined, date: string) {
+    const stops = readIlCorsoBoardings(tourName, route);
+    const lodging = bookingMeta ? resolveComboAccom(bookingMeta, date).segType : null;
+    const pickup = lodging === "jaypark" || lodging === "dreamhouse" ? stops?.[lodging] : undefined;
+    return { stops, pickup };
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -219,6 +226,10 @@ export default function PortalShuttlePage() {
 
     if (selectedTours.length === 0) {
       toastErr("투어를 최소 1개 이상 선택해 주세요.");
+      return;
+    }
+    if (!bookingMeta && selectedTours.some(t => readIlCorsoBoardings(t.tourName, t.route))) {
+      toastErr("예약의 숙소 정보를 불러온 뒤 신청해 주세요. 문제가 계속되면 새로고침해 주세요.");
       return;
     }
 
@@ -241,19 +252,22 @@ export default function PortalShuttlePage() {
         if (accom.segType === "cubenine") return "큐브나인 로비";
         return "드림센터"; // dreamhouse
       };
-      const rows = selectedTours.map(t => ({
-        booking_id: session.booking_id,
-        portal_name: session.guest_name,
-        name: session.guest_name,
-        tour_name: t.tourName,
-        tour_date: t.date,
-        depart_time: t.departTime,
-        people_count: t.people,
-        room_number: resolvePickup(t.date),
-        message: memo,
-        request: memo,
-        status: "pending",
-      }));
+      const rows = selectedTours.map(t => {
+        const { pickup } = ilCorsoBoarding(t.tourName, t.route, t.date);
+        return {
+          booking_id: session.booking_id,
+          portal_name: session.guest_name,
+          name: session.guest_name,
+          tour_name: t.tourName,
+          tour_date: t.date,
+          depart_time: pickup?.time || t.departTime,
+          people_count: t.people,
+          room_number: pickup?.place || resolvePickup(t.date),
+          message: memo,
+          request: memo,
+          status: "pending",
+        };
+      });
       console.log("[shuttle insert] rows:", rows);
       const { error: insErr } = await supabase.from("shuttle_applications").insert(rows);
       if (insErr) throw new Error("신청 저장에 실패했습니다.");
@@ -271,7 +285,7 @@ export default function PortalShuttlePage() {
               payload: {
                 booking_id: session.booking_id,
                 name: session.guest_name,
-                tours: selectedTours.map((t) => ({ tourName: t.tourName, date: t.date, departTime: t.departTime, people: t.people })),
+                tours: rows.map((row) => ({ tourName: row.tour_name, date: row.tour_date, departTime: row.depart_time, people: row.people_count })),
               },
             }),
           });
@@ -583,7 +597,9 @@ export default function PortalShuttlePage() {
                                 const d = parseInt(item.dateStr.slice(8,10), 10);
                                 const isWeekend = item.dayLabel.includes('(토)') || item.dayLabel.includes('(일)');
                                 const isMulti = item.slots.length > 1;
-                                return item.slots.map((sl, si) => (
+                                return item.slots.map((sl, si) => {
+                                  const { stops, pickup } = ilCorsoBoarding(sl.name, sl.route, item.dateStr);
+                                  return (
                                   <label key={`${item.dateStr}-${si}`} className={`schedule-item${isWeekend ? ' weekend' : ''}`}>
                                     <input
                                       type="checkbox"
@@ -599,6 +615,8 @@ export default function PortalShuttlePage() {
                                           setSelectedTours(prev => prev.some(t => t.value === myValue) ? prev : [...prev, {
                                             value: myValue,
                                             tourName: sl.name,
+                                            displayName: sl.displayName,
+                                            route: sl.route,
                                             date: item.dateStr,
                                             departTime: sl.time,
                                             people: 1,
@@ -628,11 +646,13 @@ export default function PortalShuttlePage() {
                                     <div className="schedule-label">
                                       <span className="schedule-main">{item.dayLabel} · {sl.displayName || sl.name}</span>
                                       {sl.route && <span className="schedule-sub" style={{whiteSpace:'normal'}}>{sl.name !== ILCORSO_APPLICATION_NAME && <>신청: {sl.name} · </>}고정 노선 · 필리핀 시간<br />{sl.route}</span>}
-                                      <span className="schedule-sub">출발 {sl.time} · 복귀 {sl.return}</span>
+                                      {!stops && <span className="schedule-sub">출발 {sl.time} · 복귀 {sl.return}</span>}
+                                      {pickup && <span className="schedule-sub"><strong>내 탑승 {pickup.time} · {pickup.place}</strong></span>}
                                       {sl.note && <span style={{color:'#dc2626', fontSize:11, fontWeight:600, marginTop:2}}>❗ {sl.note}</span>}
                                     </div>
                                   </label>
-                                ));
+                                  );
+                                });
                               })}
                             </div>
                           </div>
@@ -653,11 +673,12 @@ export default function PortalShuttlePage() {
                         const dt = new Date(t.date + "T00:00:00");
                         const dow = isNaN(dt.getTime()) ? "" : ["일","월","화","수","목","금","토"][dt.getDay()];
                         const md = isNaN(dt.getTime()) ? t.date : `${dt.getMonth()+1}/${dt.getDate()}`;
+                        const { stops, pickup } = ilCorsoBoarding(t.tourName, t.route, t.date);
                         return (
                           <div key={t.value} style={{display:"flex", alignItems:"center", gap:10, padding:"10px 12px", background:"#eff6ff", border:"1px solid #bfdbfe", borderRadius:10}}>
                             <div style={{flex:1, minWidth:0}}>
-                              <div style={{fontSize:13, fontWeight:700, color:"#1a1a2e"}}>{md}{dow && ` (${dow})`} · {t.tourName}</div>
-                              <div style={{fontSize:11, color:"#6b7280", marginTop:2}}>출발 {t.departTime}</div>
+                              <div style={{fontSize:13, fontWeight:700, color:"#1a1a2e"}}>{md}{dow && ` (${dow})`} · {t.displayName || t.tourName}</div>
+                              <div style={{fontSize:11, color:"#6b7280", marginTop:2}}>{pickup ? `탑승 ${pickup.time} · ${pickup.place}` : stops ? "위 노선의 탑승 장소와 시간을 확인해 주세요." : `출발 ${t.departTime}`}</div>
                             </div>
                             <div style={{display:"flex", alignItems:"center", gap:6, flexShrink:0}}>
                               <button type="button" aria-label="인원 줄이기"
