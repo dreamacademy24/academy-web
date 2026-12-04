@@ -4027,6 +4027,30 @@ function cleanNote(v){
   }
   return t;
 }
+
+var _completedDateSort='completed';
+function _taskDateMs(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(value))return 0;
+  var normalized=value.replace(' ','T').replace(/(\.\d{3})\d+/, '$1').replace(/(T.*[+-]\d{2})$/, '$1:00');
+  var n=Date.parse(normalized);return isFinite(n)?n:0;
+}
+function _taskCompletedMs(t){
+  if(!isDoneTask(t))return 0;
+  var ids=typeof _staffCompletionPeople==='function'?_staffCompletionPeople(t):[t.assignee];
+  if(!ids.length)return 0;
+  var dates=ids.map(function(id){return _taskDateMs((t.completionBy||{})[id]);});
+  return dates.every(function(n){return n>0;})?Math.max.apply(null,dates):0;
+}
+function _completedDateCompare(a,b){
+  var date=function(t){return _completedDateSort==='created'?_taskDateMs(t.createdAt||t.created_at):_taskCompletedMs(t);};
+  return date(b)-date(a)||_taskDateMs(b.createdAt||b.created_at)-_taskDateMs(a.createdAt||a.created_at)||String(a.id).localeCompare(String(b.id));
+}
+function _taskFullDate(ms){return new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(new Date(ms));}
+function _completedDatesHtml(t){
+  var created=_taskDateMs(t.createdAt||t.created_at),completed=_taskCompletedMs(t);
+  return '<span style="display:block;font-size:11px;color:var(--text3);line-height:1.7">작성일 '+(created?_taskFullDate(created):'기록 없음')+'<br>완료일 '+(completed?_taskFullDate(completed):'기록 없음')+'</span>';
+}
+
 function _taskCreatedInfo(t){
   var c=t.createdAt||t.created_at; if(!c)return null;
   var d=new Date(c); if(isNaN(d.getTime()))return null;
@@ -4034,6 +4058,7 @@ function _taskCreatedInfo(t){
   return {md:(d.getMonth()+1)+'/'+d.getDate(), days:days};
 }
 function _taskAgeHtml(t,done){
+  if(done)return _completedDatesHtml(t);
   var a=_taskCreatedInfo(t); if(!a)return '';
   var hot=!done&&a.days>=3;
   var col=hot?'#dc2626':'var(--text3)';
@@ -5988,6 +6013,7 @@ function _btFbar(c){
   var chips=[['all','전체 '+c.all],['unassigned','📢 지시 '+c.un],['urgent','🚨 긴급 '+c.urg],['stale','🧹 방치 '+c.stale],['done','완료 '+c.done],['archived','🗄 보관함 '+c.arch]];
   var h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">';
   chips.forEach(function(p){h+='<button class="bt-chip'+(boardFilter===p[0]?' on':'')+'" onclick="_setBoardFilter(\''+p[0]+'\')">'+p[1]+'</button>';});
+  if(boardFilter==='done')h+='<label style="font-size:12px">정렬 <select aria-label="완료 업무 날짜 정렬" onchange="_completedDateSort=this.value;renderBoardTable()" style="padding:7px;border:1px solid var(--border);border-radius:8px"><option value="completed" '+(_completedDateSort==='completed'?'selected':'')+'>완료일 최신순</option><option value="created" '+(_completedDateSort==='created'?'selected':'')+'>작성일 최신순</option></select></label>';
   h+='<input type="text" id="btSearch" placeholder="🔍 검색..." value="'+esc(_boardSearch||'')+'" oninput="_boardSearch=(this.value||\'\').trim().toLowerCase();_btSearchDebounce()" style="margin-left:auto;padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;outline:none;min-width:170px">';
   h+='<button class="bt-chip" onclick="_setBoardUIMode(\'md\')" title="기존 좌우 분할 보드로 전환">🗂 보드 뷰</button>';
   h+='</div>';
@@ -6055,7 +6081,7 @@ function _boardTableHtml(){
   var head='<tr>'+(_boardCleanMode?'<th style="width:30px"></th>':'')+'<th>업무명</th><th>담당자</th><th>마감</th><th class="bt-hm" style="width:120px">진행률</th><th>상태</th><th>내 확인</th><th class="bt-hm">💬</th></tr>';
   var body='';
   var secRow=function(label){return '<tr class="bt-sec"><td colspan="'+cols+'">'+label+'</td></tr>';};
-  var byDue=_staffTaskCompare;
+  var byDue=boardFilter==='done'?_completedDateCompare:_staffTaskCompare;
   var flat=_btFilteredRows(pool,arch);
   if(flat){
     if(!flat.length)body='<tr><td colspan="'+cols+'" style="text-align:center;color:var(--text3);padding:30px">표시할 업무가 없습니다</td></tr>';
@@ -6069,7 +6095,8 @@ function _boardTableHtml(){
     if(!body)body='<tr><td colspan="'+cols+'" style="text-align:center;color:var(--text3);padding:30px">표시할 업무가 없습니다</td></tr>';
   }
   h+='<div style="background:#fff;border:1px solid var(--border);border-radius:12px;overflow-x:auto"><table class="bt-tbl">'+head+body+'</table></div>';
-  h+='<div style="font-size:11px;color:var(--text3);margin-top:8px">내 미확인 업무·새 댓글이 위로, 확인한 업무는 아래로 자동 정렬됩니다. 완료한 업무와 그 새 댓글은 ‘완료’에서 확인하세요. · 직원 카드 클릭 = 그 직원 업무만 보기</div>';
+  if(boardFilter==='done')h+='<div style="font-size:11px;color:var(--text3);margin-top:8px">날짜는 한국 시간 기준입니다. 공동 업무는 모든 담당자의 완료 시각이 기록된 경우 마지막 완료 시각을 표시합니다. 완료일 기록이 없는 업무는 완료일순에서 아래에 표시됩니다.</div>';
+  else h+='<div style="font-size:11px;color:var(--text3);margin-top:8px">내 미확인 업무·새 댓글이 위로, 확인한 업무는 아래로 자동 정렬됩니다. 완료한 업무와 그 새 댓글은 ‘완료’에서 확인하세요. · 직원 카드 클릭 = 그 직원 업무만 보기</div>';
   return h;
 }
 function openBoardTask(taskId){
