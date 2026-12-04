@@ -1,6 +1,6 @@
 import {randomBytes,randomInt} from 'node:crypto';
 import {portalDb} from '@/lib/portalAuth';
-import {chooseQuestions,SPEAKING_VERSION,validName,audioFormat,SPEAKING_MAX_BYTES} from '@/lib/speakingCheck';
+import {chooseQuestions,SPEAKING_VERSION,validName,isSpeakingAge,speakingAgeBand,audioFormat,SPEAKING_MAX_BYTES} from '@/lib/speakingCheck';
 import {hash,ipHash,originOK,reply,unavailable,ownSession,BUCKET,uuid} from '@/lib/speakingCheckServer';
 export const runtime='nodejs';
 export async function GET(req:Request){try{
@@ -20,9 +20,21 @@ export async function POST(req:Request){try{
   if(error){if(/incomplete|expired/.test(error.message))return reply({error:'아직 답하지 않은 문항이 있거나 이어하기 기간이 지났어요.'},409);throw error;}
   return reply({submittedAt:data,id:own.session.id});
  }
- if(!b||b.action!=='start'||!validName(b.name)||!['younger','older'].includes(b.age)||b.consent!==true)return reply({error:'아이 이름, 연령과 보호자 동의를 확인해 주세요.'},400);
- const token=randomBytes(32).toString('hex');const questions=chooseQuestions(b.age,randomInt(0,300));
- const {data,error}=await portalDb().rpc('speaking_check_start',{p_name:b.name.trim(),p_age:b.age,p_version:SPEAKING_VERSION,p_questions:questions,p_token:hash(token),p_ip:ipHash(req)});
+ if(b?.action !== 'start' || !validName(b.name) || b.consent !== true) {
+  return reply({error:'아이 이름과 보호자 동의를 확인해 주세요.'},400);
+ }
+ if(!isSpeakingAge(b.ageYears)) {
+  const message = b.age === 'younger' || b.age === 'older'
+   ? '화면을 새로고침한 뒤 아이의 만 나이를 입력해 주세요.'
+   : '아이의 현재 만 나이를 정수로 입력해 주세요.';
+  return reply({error:message},400);
+ }
+ const token = randomBytes(32).toString('hex');
+ const questions = chooseQuestions(speakingAgeBand(b.ageYears), randomInt(0,300));
+ const {data,error} = await portalDb().rpc('speaking_check_start_with_age', {
+  p_name:b.name.trim(), p_age_years:b.ageYears, p_version:SPEAKING_VERSION,
+  p_questions:questions, p_token:hash(token), p_ip:ipHash(req),
+ });
  if(error){if(error.message.includes('rate_limit'))return reply({error:'시작 요청이 많아요. 잠시 후 다시 시도해 주세요.'},429);throw error;}
  return reply({id:data,token,questions,name:b.name.trim(),status:'draft',answers:[]});
  }catch{return unavailable();}}

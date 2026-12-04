@@ -1,5 +1,5 @@
 export type SpeakingQuestion={id:string;kind:string;group:string;prompt:string;ko:string;source:string;word:string|null;image:string|null;audio:string};
-export const SPEAKING_VERSION='purple-scan-20261204-v1';
+export const SPEAKING_VERSION='purple-scan-20261204-v2';
 export const questionBank:SpeakingQuestion[]=[
   {
     "id": "home",
@@ -245,10 +245,31 @@ export const questionBank:SpeakingQuestion[]=[
   }
 ];
 export type AgeBand='younger'|'older';
+export const SPEAKING_MAX_AGE = 120;
+
+export function isSpeakingAge(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= SPEAKING_MAX_AGE;
+}
+
+export function speakingAgeBand(age: number): AgeBand {
+  return age < 11 ? 'younger' : 'older';
+}
+
 export function chooseQuestions(age:AgeBand,seed:number,all=false):SpeakingQuestion[]{
  const take=(items:SpeakingQuestion[],n:number)=>Array.from({length:Math.min(n,items.length)},(_,i)=>items[(seed+i)%items.length]);
- const personal=questionBank.filter(q=>q.group===age);
- return [...take(personal,all?personal.length:3),...take(questionBank.filter(q=>q.kind==='explain'),all?6:2),...take(questionBank.filter(q=>q.kind==='sentence'),all?6:3),...questionBank.filter(q=>['compare','roleplay'].includes(q.kind))];
+ const easy = questionBank.filter(q => q.id === 'home' || q.id === 'home-like');
+ const followUp = questionBank.filter(q => q.group === age && !easy.includes(q));
+ const explanations = questionBank.filter(q => q.kind === 'explain');
+ const sentences = questionBank.filter(q => q.kind === 'sentence');
+ const pictures = questionBank.filter(q => q.image !== null);
+
+ return [
+   ...easy,
+   ...take(followUp, all ? followUp.length : 1),
+   ...take(explanations, all ? explanations.length : 2),
+   ...take(sentences, all ? sentences.length : 3),
+   ...pictures,
+ ];
 }
 export const SPEAKING_MAX_BYTES=3*1024*1024;
 export function validName(value:unknown):value is string{return typeof value==='string'&&value.trim().length>=1&&value.trim().length<=80&&!/[<>\x00-\x1f]/.test(value);}
