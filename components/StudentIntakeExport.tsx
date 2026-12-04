@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import StudentNamePrint from './StudentNamePrint';
 import * as XLSX from 'xlsx';
 import {intakeRows,upcomingMonday,type IntakeStudent} from '@/lib/studentIntakeExport';
 export default function StudentIntakeExport({students,loading}:{students:IntakeStudent[];loading:boolean}) {
@@ -15,7 +16,7 @@ export default function StudentIntakeExport({students,loading}:{students:IntakeS
     XLSX.writeFile(book,`입학생_이름표_${date}_${stamp}.xlsx`);
   }
   return <section aria-label="입학생 이름표 엑셀" style={{background:'#fff',border:'1px solid #dce2f0',borderRadius:14,padding:18,margin:'16px 0'}}>
-    <h2 style={{fontSize:17,marginBottom:8}}>입학생 이름표 엑셀</h2>
+    <h2 style={{fontSize:17,marginBottom:8}}>입학생 이름표 · 엑셀 / 출력</h2>
     <p style={{fontSize:13,color:'#64748b',marginBottom:12}}>선택한 날 처음 수업을 시작하는 학생만 입학일·한글이름·영어이름으로 저장합니다.</p>
     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
       <label>입학일 <input aria-label="이름표 입학일" type="date" value={date} onChange={e=>setDate(e.target.value)} style={{padding:9,border:'1px solid #cbd5e1',borderRadius:8}}/></label>
@@ -23,6 +24,7 @@ export default function StudentIntakeExport({students,loading}:{students:IntakeS
         <option value="">월요일 입학일 선택</option>{dates.map(d=><option key={d} value={d}>{d} (월)</option>)}
       </select>
       <b>{loading?'불러오는 중':`${rows.length}명`}</b>
+      {!loading&&<StudentNamePrint rows={rows}/>}
       <button type="button" onClick={download} disabled={loading||!rows.length} style={{background:loading||!rows.length?'#cbd5e1':'#4f59b8',color:'#fff',padding:'11px 18px',border:0,borderRadius:9,fontWeight:700,cursor:rows.length?'pointer':'default'}}>입학생 엑셀 저장</button>
     </div>
     {!loading&&!rows.length&&<p style={{fontSize:13,color:'#64748b',marginTop:10}}>선택한 날짜에 입학하는 학생이 없습니다.</p>}
