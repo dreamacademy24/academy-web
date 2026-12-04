@@ -425,7 +425,7 @@ export default function AdminBookingsPage(){
         special_request:b.special_request||"",
         korName:s.korName||s.name_kr||s.name||s.kor_name||s.korean_name||"",
         engName:s.engName||s.name_en||s.eng_name||s.english_name||"",
-        age:s.age||"",
+        age:String(s.birth_date||s.birthDate||s.birth_year||s.age||""),
         // grade: 한글 라벨로 정규화. s.grade(킨더/주니어) 우선, 없으면 s.level(kinder/junior) 변환
         grade:s.grade||(s.level==="kinder"?"킨더":s.level==="junior"?"주니어":""),
         academyStart:calStart,
@@ -1382,7 +1382,7 @@ export default function AdminBookingsPage(){
       const liveWarn=(s:StudentRow)=>s.mismatch&&!stuAck.includes(stuAckKey(s));
       const ackedWarn=(s:StudentRow)=>s.mismatch&&stuAck.includes(stuAckKey(s));
       const mismatchCount=sorted.filter(liveWarn).length;
-      const modernStudents=(rows:StudentRow[])=><StudentViews rows={rows} list={stuView==="list"}  room={s=>fmtAccom(s as unknown as Record<string,string>)} onCare={openStudentCare} onBooking={s=>router.push("/admin/bookings/"+s.booking_id)} onCopy={s=>window.open(copyBookingUrl({id:s.booking_id,accom_type:s.accom_type}),"_blank","noopener,noreferrer")} onNote={s=>{setStuSpecialPopup({booking_id:s.booking_id,current:s.special_request||""});setStuSpecialEdit(s.special_request||"");}}/>;
+      const modernStudents=(rows:StudentRow[])=><StudentViews rows={rows} allRows={studentsList} list={stuView==="list"}  room={s=>fmtAccom(s as unknown as Record<string,string>)} onCare={openStudentCare} onBooking={s=>router.push("/admin/bookings/"+s.booking_id)} onCopy={s=>window.open(copyBookingUrl({id:s.booking_id,accom_type:s.accom_type}),"_blank","noopener,noreferrer")} onNote={s=>{setStuSpecialPopup({booking_id:s.booking_id,current:s.special_request||""});setStuSpecialEdit(s.special_request||"");}}/>;
       return(<>
         <div className="cf-search">
           <input placeholder="🔍 한글/영어 이름, 예약자명, 예약번호 검색..." value={stuSearch} onChange={e=>setStuSearch(e.target.value)}/>

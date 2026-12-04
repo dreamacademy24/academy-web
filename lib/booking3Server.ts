@@ -24,7 +24,7 @@ export async function issueBooking3(id: string, startDate: string) {
     return { enrollmentId: application.enrollment_id, username: application.account_username, password: application.account_cipher ? decryptBooking3Password(application.account_cipher) : null, existing: !!application.existing_user_id };
   }
   if (application.status !== 'pending' && !(application.status === 'processing' && Date.now() - Date.parse(application.updated_at) > 180000)) throw new Error('이미 처리 중이거나 취소된 신청서입니다. 잠시 후 다시 확인해주세요.');
-  const form = validateBooking3({ ...application.payload, startDate });
+  const form = validateBooking3({ ...application.payload, startDate }, undefined, true);
   const quote = booking3Quote(form.weekly, form.months);
   if (JSON.stringify(quote) !== JSON.stringify(application.quote)) {
     // Postgres JSONB key ordering differs; compare values, never trust client totals.
@@ -68,7 +68,7 @@ export async function issueBooking3(id: string, startDate: string) {
       if (checkpointError) throw new Error('계정 연결 저장에 실패했습니다. 같은 신청서에서 다시 발급해주세요.');
     }
     if (!application.existing_user_id) {
-      const { error } = await db.from('profiles').upsert({ id: userId, username, name: form.guardian, phone: form.phone, email: form.email, children: [{ name: form.student, name_en: form.englishName, birth_year: form.birthYear }], booking3_application_id: id }, { onConflict: 'id' });
+      const { error } = await db.from('profiles').upsert({ id: userId, username, name: form.guardian, phone: form.phone, email: form.email, children: [{ name: form.student, name_en: form.englishName, birth_year: form.birthYear, birth_date: form.birthDate || null }], booking3_application_id: id }, { onConflict: 'id' });
       if (error) throw new Error('앱 프로필 저장에 실패했습니다. 다시 발급해주세요.');
     }
     const { error: linkError } = await db.from('online_applications').update({ provision_user_id: userId, account_username: accountUsername }).eq('id', id).eq('claim_token', claim);

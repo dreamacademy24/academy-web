@@ -1,4 +1,5 @@
 "use client";
+import { validBirthDate, birthDateToday, normalizeBirthDate } from "@/lib/studentBirthDate";
 import DiscountCodeField from "@/components/DiscountCodeField";
 import { useState, useEffect, useMemo } from "react";
 import { ensureUniqueBookerName } from "@/lib/bookerName";
@@ -116,7 +117,7 @@ export default function BookingPage() {
         jp_room_type: b.jp_room_type || a.jp_room_type,
         cn_room_type: b.cn_room_type || a.cn_room_type,
       }));
-      if (src.students.length) setStudents(src.students.map((st, i) => ({ id: Date.now() + i, korName: st.korName, engName: st.engName, age: st.age, grade: st.grade, photo: st.photo })));
+      if (src.students.length) setStudents(src.students.map((st, i) => ({ id: Date.now() + i, korName: st.korName, engName: st.engName, age: normalizeBirthDate(st.age), grade: st.grade, photo: st.photo })));
       setCopiedFrom({ name: String(b.booker_name || ""), no: String(b.reservation_no || "") });
     });
   }, []);
@@ -159,6 +160,7 @@ export default function BookingPage() {
   function upStudent(id: number, f: string, v: string) { setStudents(students.map(s => s.id === id ? { ...s, [f]: v } : s)); }
 
   async function submit() {
+    if(students.some(s=>s.korName.trim()&&!validBirthDate(s.age))){alert("모든 학생의 생년월일을 연·월·일까지 정확히 입력해주세요.");return;}
     if (!booker.name.trim()) { alert("예약자명을 입력해주세요."); return; }
     if (!booker.nameEng.trim()) { alert("예약자 영문명을 입력해주세요."); return; }
     for (let i = 0; i < extraGuardians.length; i++) {
@@ -209,7 +211,7 @@ export default function BookingPage() {
     const academyStart = deriveAcademyStart(dates.checkIn);
     const academyEnd = deriveAcademyEnd(dates.checkIn, accomWeeks);
     const enrichedStudents = students.filter(s => s.korName.trim()).map(s => ({
-      ...s,
+      ...s, birth_date:s.age,
       academyStart,
       academyEnd,
       academyWeeks: String(accomWeeks),
@@ -726,8 +728,8 @@ export default function BookingPage() {
               </div>
               <div className="fr">
                 <div className="fg">
-                  <label className="fl">생년월일/나이</label>
-                  <input className="fi" placeholder="2019.09.03 만5세" value={s.age} onChange={e => upStudent(s.id, "age", e.target.value)} />
+                  <label className="fl">생년월일 *</label>
+                  <input className="fi" type="date" aria-label="학생 생년월일" required min="1901-01-01" max={birthDateToday()} value={s.age} onChange={e => upStudent(s.id, "age", e.target.value)} />
                 </div>
                 <div className="fg">
                   <label className="fl">킨더/주니어</label>
