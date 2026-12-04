@@ -1,6 +1,7 @@
 import { buildOnlineSessionDates, onlineStartWarning } from './onlineClassSchedule';
 import { BOOKING3_DAYS, BOOKING3_TIMES, koreaToday } from './booking3';
-export type PackageBooking = { id:string; number:string; from:string; to:string; weeks:number; basis:string; student:string; english:string; claimed?:string };
+export type PackageBooking = { id:string; number:string; from:string; to:string; weeks:number; basis:string; student:string; english:string; claimed?:string; creditSessions?:number };
+export type OnlinePackageTransfer = { booking_id:string; from_student_key:string; to_student_key:string; sessions:number };
 export type PackagePart = { count:number; start:string; days:string[]; times:Record<string,string> };
 export type PackagePlan = { version:1; bookingIds:string[]; total:number; manual:boolean; reason:string; pre:PackagePart; post:PackagePart };
 export function packagePlanText(plan:PackagePlan){return `총 ${plan.total}회\n`+(['pre','post'] as const).map(key=>{const p=plan[key];return `${key==='pre'?'연수 전':'연수 후'} ${p.count}회`+(p.count?` · 희망 시작 ${p.start}\n${p.days.map(d=>`${d} ${p.times[d]}`).join(' / ')} (한국 시간)`:'');}).join('\n');}
@@ -24,14 +25,54 @@ export function packageBookings(rows:any[],name?:string):PackageBooking[]{
     }
   }return result.sort((a,b)=>a.from.localeCompare(b.from));
 }
-export function packageBounds(bookings:PackageBooking[]){return {from:bookings.map(b=>b.from).sort()[0]||'',to:bookings.map(b=>b.to).sort().at(-1)||'',weeks:bookings.reduce((n,b)=>n+b.weeks,0)};}
+export function packageSessionCount(booking: PackageBooking) {
+  return booking.creditSessions ?? booking.weeks * 3;
+}
+
+export function applyOnlinePackageTransfers(bookings: PackageBooking[], transfers: OnlinePackageTransfer[]): PackageBooking[] {
+  const adjusted = [...bookings];
+  for (const transfer of transfers) {
+    const { booking_id, sessions } = transfer;
+    const fromKey = studentKey(transfer.from_student_key);
+    const toKey = studentKey(transfer.to_student_key);
+    if (!fromKey || !toKey || fromKey === toKey || !Number.isSafeInteger(sessions) || sessions <= 0) continue;
+
+    const fromIndex = adjusted.findIndex(b => b.id === booking_id && studentKey(b.student) === fromKey);
+    const toIndex = adjusted.findIndex(b => b.id === booking_id && studentKey(b.student) === toKey);
+    if (fromIndex < 0 || toIndex < 0) continue;
+
+    const donor = adjusted[fromIndex];
+    const recipient = adjusted[toIndex];
+    const donorSessions = packageSessionCount(donor);
+    const recipientSessions = packageSessionCount(recipient) + sessions;
+    if (sessions > donorSessions || !Number.isSafeInteger(recipientSessions)) continue;
+
+    adjusted[fromIndex] = { ...donor, creditSessions: donorSessions - sessions };
+    adjusted[toIndex] = { ...recipient, creditSessions: recipientSessions };
+  }
+  return adjusted.filter(b => packageSessionCount(b) > 0);
+}
+
+export function packageBounds(bookings: PackageBooking[]) {
+  return {
+    from: bookings.map(b => b.from).sort()[0] || '',
+    to: bookings.map(b => b.to).sort().at(-1) || '',
+    weeks: bookings.reduce((sum, booking) => sum + booking.weeks, 0),
+    sessions: bookings.reduce((sum, booking) => sum + packageSessionCount(booking), 0),
+  };
+}
+
+export function defaultPackagePreSessions(total: number, bounds: ReturnType<typeof packageBounds>) {
+  const base = bounds.sessions > bounds.weeks * 3 ? Math.min(total, bounds.weeks * 3) : total;
+  return Math.floor(base / 6) * 3;
+}
 export function initialPackagePlan(bookings:PackageBooking[],enrollment?:any,today=koreaToday()):PackagePlan{
   if(enrollment?.package_plan)return enrollment.package_plan;
-  const bounds=packageBounds(bookings),total=bounds.weeks*3||Number(enrollment?.total_sessions)||0;
+  const bounds=packageBounds(bookings),total=bounds.sessions||Number(enrollment?.total_sessions)||0;
   const days=enrollment?.days_of_week?.map((d:string)=>({mon:'월',tue:'화',wed:'수',thu:'목',fri:'금'} as Record<string,string>)[d]||d).filter((d:string)=>BOOKING3_DAYS.includes(d))||['월','수','금'];
   const times=Object.fromEntries(days.map((d:string)=>[d,enrollment?.day_times?.[d]||enrollment?.class_time_kr?.slice(0,5)||'19:00']));
   const legacyTotal=Number(enrollment?.total_sessions)||total;
-  const pre=enrollment?Number(enrollment.pre_sessions)||0:bounds.from>addDate(today,4)?Math.floor(total/6)*3:0;
+  const pre=enrollment?Number(enrollment.pre_sessions)||0:bounds.from>addDate(today,4)?defaultPackagePreSessions(total,bounds):0;
   const effectiveTotal=enrollment?legacyTotal:total;
   const preStart=enrollment?.start_date&&pre>0?enrollment.start_date:addDate(today,4);
   const postStart=enrollment?.start_date&&!pre?enrollment.start_date:bounds.to?addDate(bounds.to,1):addDate(today,4);
@@ -41,9 +82,9 @@ export function validatePackagePlan(value:unknown,bookings:PackageBooking[],admi
   const p=value as PackagePlan;if(!p||!Array.isArray(p.bookingIds)||!p.bookingIds.length)throw Error('회차에 포함할 연수 예약을 선택해주세요.');
   const selected=bookings.filter(b=>p.bookingIds.includes(b.id));
   if(selected.length!==p.bookingIds.length||new Set(p.bookingIds).size!==p.bookingIds.length)throw Error('연결된 학생의 연수 예약만 선택할 수 있습니다.');
-  const auto=packageBounds(selected).weeks*3;
+  const auto=packageBounds(selected).sessions;
   if(!Number.isSafeInteger(p.total)||p.total<1||p.total>1000)throw Error('총 제공 회차는 1~1000회로 입력해주세요.');
-  if(!admin&&(p.manual||p.total!==auto))throw Error('총 제공 회차는 연수 주수 × 주 3회로 계산됩니다. 조정은 담당자에게 문의해주세요.');
+  if(!admin&&(p.manual||p.total!==auto))throw Error('총 제공 회차는 예약에 표시된 횟수와 같아야 합니다. 조정은 담당자에게 문의해주세요.');
   const manual=admin&&p.manual===true;
   if(!manual&&p.total!==auto)throw Error('연수 기준 회차가 변경되었습니다. 자동 회차를 다시 적용해주세요.');
   if(manual&&(!p.reason?.trim()||p.reason.length>500))throw Error('총 회차 수동 조정 사유를 입력해주세요.');

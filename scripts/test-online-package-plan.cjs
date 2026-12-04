@@ -10,6 +10,33 @@ let passed=0;function test(name,fn){fn();console.log('PASS '+name);passed++;}
 const build=(p,s=[],used=0,b=bs)=>r.buildPackageSchedule(r.validatePackagePlan(p,b,true),b,s,new Set(),used,today);
 test('4 study weeks provide 12 classes before choosing weekdays',()=>assert.equal(r.initialPackagePlan(bs,null,today).total,12));
 test('Two study bookings combine credits',()=>assert.equal(r.initialPackagePlan([...bs,booking('b2',2,'2027-03-01','2027-03-15')],null,today).total,18));
+test('Unused sibling credits combine without changing study weeks or the default pre-study allocation', () => {
+  const stay = booking('shared', 4, '2027-01-31', '2027-02-28');
+  const family = [{...stay, student: '받는 학생'}, {...stay, student: '주는 학생'}];
+  const transfer = {booking_id: 'shared', from_student_key: '주는학생', to_student_key: '받는학생', sessions: 12};
+  const adjusted = r.applyOnlinePackageTransfers(family, [transfer]);
+  assert.equal(adjusted.length, 1);
+  assert.equal(adjusted[0].student, '받는 학생');
+  assert.equal(adjusted[0].weeks, 4);
+  assert.equal(family[1].creditSessions, undefined);
+  const initial = r.initialPackagePlan(adjusted, null, '2026-12-05');
+  assert.equal(initial.total, 24);
+  assert.equal(initial.pre.count, 6);
+  assert.equal(initial.post.count, 18);
+  assert.equal(r.buildPackageSchedule(r.validatePackagePlan(initial, adjusted, false), adjusted, [], new Set(), 0, '2026-12-05').rows.length, 24);
+  assert.throws(() => r.validatePackagePlan({...initial, total: 25}, adjusted, false), /총 제공/);
+});
+test('Transfers never cross bookings or draw more than the donor has', () => {
+  const donor = {...booking('shared'), student: '주는학생'};
+  const recipient = {...booking('other'), student: '받는학생'};
+  const transfer = {booking_id: 'shared', from_student_key: '주는학생', to_student_key: '받는학생', sessions: 12};
+  assert.equal(r.applyOnlinePackageTransfers([donor, recipient], [transfer])[0], donor);
+  const sameStay = {...recipient, id: 'shared'};
+  assert.equal(r.applyOnlinePackageTransfers([donor, sameStay], [{...transfer, sessions: 13}])[0], donor);
+  const adjusted = r.applyOnlinePackageTransfers([donor, sameStay], [{...transfer, sessions: 3}]);
+  assert.equal(adjusted[0].creditSessions, 9);
+  assert.equal(adjusted[1].creditSessions, 15);
+});
 test('3 weeks before / 1 week after creates exactly 9 + 3 rows',()=>{const x=build(plan());assert.equal(x.rows.filter(s=>s.phase==='pre').length,9);assert.equal(x.rows.filter(s=>s.phase==='post').length,3);assert.equal(x.summary.pre.last,'2026-10-23');assert.equal(x.summary.post.last,'2026-12-04');});
 test('2 weekly days retain full entitlement',()=>{const p=plan();p.pre=part(9,'2026-09-21',['화','목']);assert.equal(build(p).rows.length,12);});
 test('All before and all after supported',()=>{for(const before of [0,12]){const p=plan();p.pre=part(before,'2026-09-21');p.post=part(12-before,'2026-11-30');assert.equal(build(p).rows.length,12);}});

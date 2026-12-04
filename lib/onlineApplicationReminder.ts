@@ -1,10 +1,10 @@
 import { onlineClassOpen } from './onlineClassAccess';
-import { packageBookings, studentKey } from './onlinePackagePlan';
+import { applyOnlinePackageTransfers, packageBookings, studentKey, type OnlinePackageTransfer } from './onlinePackagePlan';
 
 /** Match the student AND the stay; an old/sibling enrollment must not hide a new application. */
-export function pendingOnlineApplications(bookings: any[], enrollments: any[], sources: any[], today?: string) {
+export function pendingOnlineApplications(bookings: any[], enrollments: any[], sources: any[], today?: string, transfers: OnlinePackageTransfer[] = []) {
   const active = enrollments.filter(e => !/cancel|취소/i.test(e.status || ''));
-  return packageBookings(bookings.filter(b => onlineClassOpen(b, today))).filter(b => {
+  return applyOnlinePackageTransfers(packageBookings(bookings.filter(b => onlineClassOpen(b, today))), transfers).filter(b => {
     const key = studentKey(b.student);
     return !active.some(e => {
       if (studentKey(String(e.student_name || '')) !== key) return false;
