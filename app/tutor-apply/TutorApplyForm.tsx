@@ -1,4 +1,5 @@
 "use client";
+import {tutorWinterRequestError,TUTOR_WINTER_NOTICE} from '@/lib/tutorWeekdayPolicy';
 import { useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -185,6 +186,7 @@ export default function TutorApplyForm() {
     if (form.class_focus.length === 0) e.class_focus = "수업 포커스를 1개 이상 선택해주세요";
     if (!form.agreed_privacy) e.agreed_privacy = "동의가 필요합니다";
     if (!form.agreed_tutor_rules) e.agreed_tutor_rules = "동의가 필요합니다";
+    const winterError=tutorWinterRequestError(form as unknown as Record<string,unknown>);if(winterError)e.class_time=winterError;
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -513,13 +515,13 @@ export default function TutorApplyForm() {
 
           <div className="q">
             <label className="q-label" htmlFor="f-time"><span className="num">11</span>수업 시간대<span className="req">*</span></label>
-            <span className="q-hint">오전 10시 ~ 오후 8시 사이 가능 (토·일요일 불가)<br />※ 확정 시간은 담당자가 연락 후 조율합니다</span>
+            <span className="q-hint">오전 10시 ~ 오후 8시 사이 가능 (토·일요일 불가)<br />{TUTOR_WINTER_NOTICE}<br />※ 확정 시간은 담당자가 연락 후 조율합니다</span>
             <input
               id="f-time"
               className={`inp${errors.class_time ? " err" : ""}`}
               value={form.class_time}
               onChange={e => setField("class_time", e.target.value)}
-              placeholder="예: 오전 10시 ~ 오후 12시 (2시간 수업)"
+              placeholder="예: 16:00 ~ 16:50"
               aria-required="true"
               aria-invalid={!!errors.class_time}
               maxLength={100}

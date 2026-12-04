@@ -1,4 +1,5 @@
 "use client";
+import {tutorWinterRequestError} from '@/lib/tutorWeekdayPolicy';
 import {hasTutorSaturdayDays,hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -238,6 +239,7 @@ export default function AttendancePage() {
   async function saveClassDays() {
     if(hasTutorSaturdayDays(draftDays)){toastErr(TUTOR_SATURDAY_MESSAGE);return;}
     if (!lesson) return;
+    const winterError=tutorWinterRequestError({...lesson,class_days:draftDays});if(winterError){toastErr(winterError);return;}
     setSavingDays(true);
     const { error } = await supabase.from("tutor_lessons").update({ class_days: draftDays }).eq("id", lesson.id);
     setSavingDays(false);
@@ -249,6 +251,7 @@ export default function AttendancePage() {
     setSavingTimes(true);
     const ct = (draftConfirmedTime || "").trim();
     const confirmedOut = ct ? (ct.includes("~") ? ct : rangeFor(ct, Number(lesson.sessions_per_day) === 2 ? 2 : 1)) : null;
+    const winterError=tutorWinterRequestError({...lesson,confirmed_time:confirmedOut});if(winterError){setSavingTimes(false);toastErr(winterError);return;}
     const { error } = await supabase.from("tutor_lessons").update({ confirmed_time: confirmedOut, time_overrides: {} }).eq("id", lesson.id);
     setSavingTimes(false);
     if (error) { toastErr("Save failed: " + error.message); return; }

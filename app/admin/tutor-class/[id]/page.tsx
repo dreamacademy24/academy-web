@@ -1,4 +1,5 @@
 "use client";
+import {tutorWinterRequestError} from '@/lib/tutorWeekdayPolicy';
 import {hasTutorSaturdayDays,hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 
 import { useEffect, useState, useCallback } from "react";
@@ -111,6 +112,7 @@ export default function TutorRequestDetailPage() {
   async function save() {
     if(row && hasTutorSaturdayRequest(row as unknown as Record<string,unknown>)){setMsg(TUTOR_SATURDAY_MESSAGE);return;}
     if (!row) return;
+    const winterError=tutorWinterRequestError(row as unknown as Record<string,unknown>);if(winterError){setMsg(winterError);return;}
     setSaving(true); setMsg("");
     const spd = row.sessions_per_day || 1;
     const classDaysArr = row.preferred_days ? row.preferred_days.split(",").map(d => d.trim()).filter(Boolean) : [];

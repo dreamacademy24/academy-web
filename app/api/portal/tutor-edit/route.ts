@@ -1,3 +1,4 @@
+import {tutorWinterRequestError} from '@/lib/tutorWeekdayPolicy';
 import {hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -11,6 +12,7 @@ const supabase = createClient(
 export async function PATCH(req: Request) {
   try {
     const body = await req.json();
+    const winterError=tutorWinterRequestError(body);if(winterError)return NextResponse.json({error:winterError},{status:400});
     if(hasTutorSaturdayRequest(body)) return NextResponse.json({error:TUTOR_SATURDAY_MESSAGE},{status:400});
     const {
       id,
@@ -28,7 +30,7 @@ export async function PATCH(req: Request) {
     // status가 pending인 경우에만 수정 허용
     const { data: existing, error: getErr } = await supabase
       .from("tutor_requests")
-      .select("status")
+      .select("*")
       .eq("id", id)
       .maybeSingle();
     if (getErr) return NextResponse.json({ error: getErr.message }, { status: 500 });
@@ -37,6 +39,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "확정 이후에는 수정할 수 없습니다." }, { status: 403 });
     }
 
+    const mergedWinterError=tutorWinterRequestError({...existing,...body});if(mergedWinterError)return NextResponse.json({error:mergedWinterError},{status:400});
     const update: Record<string, unknown> = {};
     if (class_type !== undefined) update.class_type = class_type;
     if (preferred_days !== undefined) {

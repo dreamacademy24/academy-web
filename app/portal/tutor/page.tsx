@@ -1,4 +1,5 @@
 "use client";
+import {tutorWinterRequestError,tutorWinterMinimum,TUTOR_WINTER_NOTICE} from '@/lib/tutorWeekdayPolicy';
 import { portalFetch } from "@/lib/portalFetch";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -499,6 +500,7 @@ export default function PortalTutorPage() {
       }
     }
 
+    const winterError=tutorWinterRequestError({...form,schedule_blocks:validBlocks,skip_dates:[...skipDates]});if(winterError){setMsg(winterError);return;}
     setSaving(true); setMsg("");
 
     const isFor2 = form.class_type === '1:2';
@@ -814,7 +816,7 @@ export default function PortalTutorPage() {
             <li>1일 최대 2타임 수업 가능 (3타임 불가)</li>
             <li>외부 활동 및 놀이터 등 외출은 불가</li>
             <li><span style={{color:'#b45309', fontWeight:600}}>수업은 최소 2주 전 사전 신청 필수 (성수기는 3주 전)</span></li>
-            <li><span style={{color:'#dc2626', fontWeight:700}}>성수기의 경우 오후 5시부터 수업 가능</span></li>
+            <li><span style={{color:'#dc2626', fontWeight:700}}>7월 15일~8월 30일은 오후 5시부터 수업 가능</span></li><li><strong style={{color:'#b42318'}}>{TUTOR_WINTER_NOTICE}</strong></li>
           </ul>
         </div>
         <div className="grp">
@@ -1432,7 +1434,7 @@ export default function PortalTutorPage() {
             <div className="rh">🔖 튜터 변경 및 환불규정</div>
             <ul>
               <li>최소 2주 전 사전 예약 필수 (성수기는 3주 전)</li>
-              <li>성수기 기간 오후 5시 이후 수업 가능</li>
+              <li>7월 15일~8월 30일은 오후 5시부터 수업 가능</li>
               <li>변경은 수업일 4일 전까지만 가능</li>
             </ul>
             <span className="warn-t">⚠️ 아래 경우 변경 및 환불 불가</span>
@@ -1679,25 +1681,27 @@ export default function PortalTutorPage() {
 
     {timePickerOpen && (() => {
       const peak = isPeakSeason(form.start_date);
+      const winter=tutorWinterMinimum(form.start_date,form.end_date)===16;
       const academyM = !!(bookingInfo && (bookingInfo as any).academy_mode);
       const curBlock = blocks[timeBlockIdx] || INIT_BLOCK;
       const curSessions = curBlock.sessions_per_day;
       // 현재 블록 time에서 시작 시각 파싱, 없으면 기본값
       const m = (curBlock.time || "").match(/^(\d{1,2}):(\d{2})/);
-      const initial = m ? `${m[1].padStart(2,"0")}:${m[2]}` : (academyM ? "16:00" : peak ? "17:00" : "10:00");
+      const initial = m ? `${m[1].padStart(2,"0")}:${m[2]}` : (academyM ? "16:00" : peak ? "17:00" : winter ? "16:00" : "10:00");
       return (
         <div className="modal-bg" onClick={() => setTimePickerOpen(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <h3>수업 시간 선택</h3>
             <div className="modal-sub">
-              {curSessions}타임 ({curSessions * 50}분) 시작 시간을 입력하세요. (10:00 ~ 20:00)
+              {curSessions}타임 ({curSessions * 50}분) 시작 시간을 입력하세요. ({winter?'16:00':'10:00'} ~ 20:00)
+              {winter&&<p style={{color:'#b42318'}}>1월 5일~2월 28일은 오후 4시부터 가능합니다.</p>}
               {academyM && <><br/><span style={{color:'#1e40af',fontWeight:700}}>※ 리조트 투숙(아카데미 내 수업)은 16:00 / 16:50 시작만 가능해요.</span></>}
               {!academyM && peak && <><br/><span style={{color:'#dc2626',fontWeight:700}}>※ 성수기는 17:00 이후만 가능합니다.</span></>}
             </div>
             <input
               id="tutor-time-input"
               type="time"
-              min="10:00"
+              min={academyM||winter?"16:00":peak?"17:00":"10:00"}
               max="20:00"
               step={600}
               defaultValue={initial}
@@ -1705,9 +1709,9 @@ export default function PortalTutorPage() {
             />
             <div style={{marginTop:12,fontSize:11,color:"#6b7c93",fontWeight:600}}>빠른 선택</div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginTop:6}}>
-              {(academyM ? ["16:00","16:50"] : ["10:00","13:00","14:00","15:30","17:00","17:30","18:00","19:00"]).map(t => {
+              {(academyM ? ["16:00","16:50"] : ["10:00","13:00","14:00","15:30","16:00","17:00","18:00","19:00"]).map(t => {
                 const [h] = t.split(":").map(Number);
-                const disabled = !academyM && peak && h < 17;
+                const disabled = !academyM && (peak && h < 17 || winter && h < 16);
                 return (
                   <button
                     key={t}
@@ -1734,6 +1738,7 @@ export default function PortalTutorPage() {
                   if (!/^\d{2}:\d{2}$/.test(v)) { toastErr("시간 형식이 올바르지 않습니다 (예: 14:30)"); return; }
                   const [hh, mm] = v.split(":").map(Number);
                   if (hh < 10 || hh > 20 || (hh === 20 && mm > 0)) { toastErr("시작 시간은 10:00 ~ 20:00 범위 내여야 합니다."); return; }
+                  if(winter&&hh<16){toastErr('1월 5일~2월 28일은 오후 4시부터만 가능합니다.');return;}
                   if (academyM) {
                     const okA = v === "16:00" || (v === "16:50" && curSessions !== 2);
                     if (!okA) { toastErr(curSessions === 2 ? "아카데미 수업 2타임은 16:00 시작만 가능해요." : "아카데미 수업은 16:00 또는 16:50 시작만 가능해요."); return; }

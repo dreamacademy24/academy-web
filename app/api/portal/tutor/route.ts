@@ -1,3 +1,4 @@
+import {tutorWinterRequestError} from '@/lib/tutorWeekdayPolicy';
 import {hasTutorSaturdayRequest,TUTOR_SATURDAY_MESSAGE} from '@/lib/tutorWeekdayPolicy';
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
@@ -77,6 +78,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const body = await req.json()
+    const winterError=tutorWinterRequestError(body);if(winterError)return NextResponse.json({error:winterError},{status:400});
     if(hasTutorSaturdayRequest(body)) return NextResponse.json({error:TUTOR_SATURDAY_MESSAGE},{status:400});
     const { booking_id, guest_name } = body
     if (!booking_id) return NextResponse.json({ error: 'booking_id required' }, { status: 400 })
