@@ -77,7 +77,7 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
         cells.push({ date: dt, inRange: dt >= start && dt <= end });
       }
       while (cells.length % 7 !== 0) cells.push({ date: null, inRange: false });
-      out.push({ year: y, month: m, cells });
+      out.push({ year: y, month: m, cells: cells.filter((_, i) => i % 7 > 0 && i % 7 < 6) });
       cur.setMonth(cur.getMonth() + 1);
     }
     return out;
@@ -111,11 +111,11 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
 .sic-months{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .sic-month{background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
 .sic-month-head{background:#1e40af;color:#fff;padding:8px 12px;font-size:13px;font-weight:800;text-align:center}
-.sic-wd-row{display:grid;grid-template-columns:repeat(7,1fr);background:#f8fafc;border-bottom:1px solid #e2e8f0}
+.sic-wd-row{display:grid;grid-template-columns:repeat(5,1fr);background:#f8fafc;border-bottom:1px solid #e2e8f0}
 .sic-wd{text-align:center;padding:5px 0;font-size:10px;font-weight:700;color:#64748b}
 .sic-wd.sun{color:#dc2626}
 .sic-wd.sat{color:#1d4ed8}
-.sic-cells{display:grid;grid-template-columns:repeat(7,1fr)}
+.sic-cells{display:grid;grid-template-columns:repeat(5,1fr)}
 .sic-cell{aspect-ratio:1/1;border-right:1px solid #f1f5f9;border-bottom:1px solid #f1f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;position:relative;padding:2px}
 .sic-cell.empty{background:#fafbfc}
 .sic-cell.out{color:#cbd5e1}
@@ -167,8 +167,8 @@ export default function StudentInvoiceCalendar({ enrollmentId, onClose }: { enro
                 <div key={`${m.year}-${m.month}`} className="sic-month">
                   <div className="sic-month-head">{MONTH_NAMES[m.month]} {m.year}</div>
                   <div className="sic-wd-row">
-                    {WD_HEAD.map((w, i) => (
-                      <div key={w} className={`sic-wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}`}>{w.slice(0, 1)}</div>
+                    {WD_HEAD.slice(1, 6).map(w => (
+                      <div key={w} className="sic-wd">{w}</div>
                     ))}
                   </div>
                   <div className="sic-cells">

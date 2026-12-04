@@ -158,8 +158,8 @@ function renderCalendar(
     <table className="cal-tbl">
       <thead>
         <tr>
-          {WEEKDAYS.map((w, i) => (
-            <th key={w} className={i === 0 ? "sun" : i === 6 ? "sat" : ""}>{w}</th>
+          {WEEKDAYS.slice(1, 6).map(w => (
+            <th key={w}>{w}</th>
           ))}
         </tr>
       </thead>
@@ -168,7 +168,7 @@ function renderCalendar(
           if (seg.type === "break") {
             return (
               <tr key={`brk-${si}`}>
-                <td colSpan={7} className="break-row">
+                <td colSpan={5} className="break-row">
                   <span>{seg.label}</span>
                 </td>
               </tr>
@@ -176,7 +176,7 @@ function renderCalendar(
           }
           return seg.weeks.map((week, wi) => (
             <tr key={`s${si}-w${wi}`}>
-              {week.map(cell => {
+              {week.slice(1, 6).map(cell => {
                 const s = sessionMap[cell.dateStr];
                 const change = s ? visibleScheduleChange(s) : null;
                 const classes: string[] = [];
@@ -383,7 +383,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:#f1f5f9;color:#1a1a2e;marg
 .cal-tbl th{border:1px solid #333;padding:6px 4px;background:#1e40af;color:#fff;font-size:12px;font-weight:700;text-align:center}
 .cal-tbl th.sun{background:#b91c1c}
 .cal-tbl th.sat{background:#1d4ed8}
-.cal-tbl td{border:1px solid #333;padding:0;vertical-align:top;height:62px;width:14.2857%}
+.cal-tbl td{border:1px solid #333;padding:0;vertical-align:top;height:62px;width:20%}
 .cal-tbl td .d{padding:4px 6px;font-size:11px;font-weight:700;background:#f1f5f9;border-bottom:1px solid #cbd5e1;color:#1a1a2e}
 .cal-tbl td.out .d{color:#94a3b8;background:#f8fafc}
 .cal-tbl td .t{padding:10px 6px;font-size:11px;text-align:center;color:#1a1a2e}
