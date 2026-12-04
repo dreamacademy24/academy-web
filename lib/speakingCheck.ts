@@ -244,6 +244,25 @@ export const questionBank:SpeakingQuestion[]=[
     "audio": "/speaking-check/audio/lost-mom.mp3"
   }
 ];
+const homeTopic = 'Topic 1 · Home & Accommodation';
+const travelTopic = 'Travel Experiences';
+const olderTopic = 'Weekdays & Technology';
+
+const topicByQuestion = new Map<string, string>([
+  ['home', homeTopic],
+  ['home-like', homeTopic],
+  ['home-important', homeTopic],
+  ['travel-favorite', travelTopic],
+  ['travel-least', travelTopic],
+  ['weekday', olderTopic],
+  ['study-tools', olderTopic],
+  ['smartphones', olderTopic],
+]);
+
+export function speakingTopic(questionId: string): string | undefined {
+  return topicByQuestion.get(questionId);
+}
+
 export type AgeBand='younger'|'older';
 export const SPEAKING_MAX_AGE = 120;
 

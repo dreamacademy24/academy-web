@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import type {SpeakingQuestion} from '@/lib/speakingCheck';
-import {isSpeakingAge, SPEAKING_MAX_AGE} from '@/lib/speakingCheck';
+import {isSpeakingAge, SPEAKING_MAX_AGE, speakingTopic} from '@/lib/speakingCheck';
 import css from './speaking.module.css';
 type Answer={question_id:string;kind:string};
 type Session={id:string;token:string;name:string;status:string;questions:SpeakingQuestion[];answers:Answer[]};
@@ -15,6 +15,7 @@ export default function SpeakingCheck(){
  const reviewReturn=useRef(false);
  const mounted=useRef(true),busyRef=useRef(false),clipRef=useRef(clip);
  const q=session?.questions[index];clipRef.current=clip;
+ const topic = q && speakingTopic(q.id);
  const ageYears = /^[0-9]{1,3}$/.test(ageInput) ? Number(ageInput) : null;
  const validAge = isSpeakingAge(ageYears);
  function stopVoice(){voiceRun.current++;voice.current?.pause();window.speechSynthesis?.cancel();setSpeaking(false);}
@@ -92,7 +93,7 @@ export default function SpeakingCheck(){
   : '오늘 기준으로 아이의 만 나이를 숫자로 입력해 주세요.'}</p><label className={css.consent}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required/><span>보호자로서 아이의 이름·만 나이·녹음 답변을 아카데미 직원이 수업 준비를 위해 확인하는 데 동의합니다.</span></label><p className={css.small}>녹음은 공개되지 않습니다. 제출 내용 확인·삭제는 아카데미에 아이 이름과 접수번호로 문의해 주세요.</p><button className={css.primary} disabled={busy||!name.trim()||!validAge||!consent}>{busy?'준비 중…':'드림이 만나기 →'}</button></form>}
  </section></div>}
  {screen==='practice'&&<section className={css.card}><h1>먼저, 마이크를 확인해요</h1><p>아무 말이나 짧게 녹음하고 내 목소리가 잘 들리는지 확인해 주세요. 이 연습 녹음은 제출하지 않아요.</p><img className={css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div className={css.controls}>{recording?<button className={css.recording} onClick={stopRecord}>■ 녹음 끝내기 · {seconds}초</button>:<button disabled={busy} onClick={()=>void record()}>● {clip?'다시 연습하기':'마이크 확인하기'}</button>}{clip&&<audio controls src={clip.url}/>}</div><button className={css.primary} disabled={!clip||busy||recording} onClick={first}>잘 들려요 · 시작하기 →</button><p className={css.small}>마이크 허용 창이 나오면 ‘허용’을 눌러 주세요. 소리가 없으면 기기의 마이크 설정을 확인해 주세요.</p></section>}
- {screen==='question'&&q&&<section className={css.card}><div className={css.dreamy}><img className={speaking?css.talking:css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div><span className={css.eyebrow}>DREAMY · {q.id==='home'||q.id==='home-like'?'Easy · 나의 이야기':categories[q.kind]}</span><h1 className={css.prompt}>{q.prompt}</h1>{q.image?<p>{q.ko}</p>:<><button className={css.textButton} disabled={busy||recording} onClick={()=>setTranslated(true)}>한국어 안내 보기</button>{translated&&<p>{q.ko}</p>}</>}<button disabled={busy||recording} onClick={()=>void play(q)}>{speaking?'↻ 처음부터 듣기':'♪ 질문 다시 듣기'}</button></div></div>
+ {screen==='question'&&q&&<section className={css.card}><div className={css.dreamy}><img className={speaking?css.talking:css.mascot} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><div><span className={css.eyebrow}>DREAMY · {q.id==='home'||q.id==='home-like'?'Easy':categories[q.kind]}</span>{topic&&<p className={css.topic} lang="en">{topic}</p>}<h1 className={css.prompt}>{q.prompt}</h1>{q.image?<p>{q.ko}</p>:<><button className={css.textButton} disabled={busy||recording} onClick={()=>setTranslated(true)}>한국어 안내 보기</button>{translated&&<p>{q.ko}</p>}</>}<button disabled={busy||recording} onClick={()=>void play(q)}>{speaking?'↻ 처음부터 듣기':'♪ 질문 다시 듣기'}</button></div></div>
  {q.image&&<img className={css.picture} src={q.image} alt={q.id==='compare'?'영어로 설명할 두 도시 그림':'영어로 설명할 상황 그림'}/>}
  {q.word&&<div className={css.word}>{q.word}</div>}
  <div className={css.controls}>{recording?<button className={css.recording} onClick={stopRecord}>■ 녹음 끝내기 · {seconds} / 90초</button>:<button disabled={busy||speaking} onClick={()=>void record()}>● {clip?'다시 녹음하기':'내 목소리 녹음하기'}</button>}{clip&&<audio controls src={clip.url}/>}</div>
