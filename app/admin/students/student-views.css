@@ -106,7 +106,13 @@
 .sl-month-table .sl-week-count b,.sl-month-table .sl-week-count span{margin:0;line-height:1.3}
 .sl-month-table .sl-event{margin-top:2px;padding:2px}
 .sl-month-table .sl-event-names{grid-template-columns:minmax(0,1fr);row-gap:1px;margin-top:2px}
-.sl-month-table td:nth-child(2) .sl-event-names,.sl-month-table td:last-child .sl-event-names{gap:1px 2px}
+.sl-month-table :is(td:nth-child(2),td:last-child) .sl-event{width:fit-content;max-width:100%}
+.sl-month-table :is(td:nth-child(2),td:last-child) .sl-event-names{
+  grid-template-columns:repeat(3,fit-content(105px));
+  justify-content:start;
+  gap:1px 3px;
+}
+.sl-month-table :is(td:nth-child(2),td:last-child) .sl-event-student{justify-self:start;max-width:100%}
 .sl-month-table .sl-event-student{padding:1px 2px;line-height:1.15;font-size:11px;border-radius:2px}
 .sl-month-table .sl-event-meta{display:inline;font-size:9px;font-weight:400;line-height:inherit;margin:0 0 0 2px;white-space:nowrap}
 .sl-month-table .sl-event-english{display:block;font-size:9px;font-weight:400;line-height:1.1;margin:0;white-space:normal;overflow-wrap:anywhere;opacity:.9}
@@ -114,6 +120,7 @@
   .student-shell .sl-month.cal-wrap{padding:0;border:0;overflow:visible}
   .sl-month-table th{padding:2px}
   .sl-month-table .sl-day{padding:2px}
+  .sl-month-table :is(td:nth-child(2),td:last-child) .sl-event-names{grid-template-columns:repeat(3,fit-content(85px))}
   .sl-month-table .sl-event-student{font-size:9px;padding:0 1px;break-inside:avoid}
   .sl-month-table .sl-event-meta{font-size:7.5px;margin-left:1px}
   .sl-month-table .sl-event-english{font-size:8px}
