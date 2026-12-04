@@ -97,11 +97,24 @@
 
 .sl-weekend-notice{padding:12px;margin-bottom:12px;background:#fff6df;border:1px solid #ead49d;border-radius:8px;font-size:12px}.sl-weekend-notice button{margin:4px;padding:6px;background:white;border:1px solid #ddd;border-radius:4px}
 
-/* Compact student calendar labels, shared by screen and print. */
-.sl-month-table .sl-event-names{gap:2px;margin-top:3px}.sl-month-table td:nth-child(2) .sl-event-names,.sl-month-table td:last-child .sl-event-names{gap:2px}.sl-month-table .sl-event-student{padding:2px 3px;line-height:1.25;font-size:11px;border-radius:2px}.sl-event-meta{display:inline;font-size:9px;font-weight:400;margin-left:2px;white-space:nowrap}.sl-month-table .sl-day{min-height:48px;padding:3px}.sl-month-table .sl-event{padding:3px}@media print{.sl-month-table .sl-event-student{font-size:9px;padding:1px 2px;line-height:1.2}.sl-event-meta{font-size:7.5px;margin-left:1px}.sl-month-table .sl-day{min-height:30px}}
-.sl-month-table .sl-event-meta{display:inline;font-size:9px;line-height:inherit;margin:0 0 0 2px}.sl-month-table .sl-event-student{white-space:nowrap}@media print{.sl-month-table .sl-event-meta{font-size:7.5px}}
-
-/* Bilingual labels: compact spacing without hiding English names. */
-.sl-month-table .sl-event-student{white-space:normal;padding:3px 4px;line-height:1.2}
-.sl-month-table .sl-event-english{display:block;font-size:9px;font-weight:400;line-height:1.15;margin:1px 0 0;white-space:normal;overflow-wrap:anywhere;opacity:.9}
-@media print{.sl-month-table .sl-event-student{padding:2px 3px;break-inside:avoid}.sl-month-table .sl-event-english{font-size:8px;line-height:1.1;margin-top:1px}}
+/* Let each week take the height of its actual content. */
+.student-shell .sl-month.cal-wrap{padding:8px}
+.sl-month .sl-section-heading{margin-bottom:8px}
+.sl-month-table th{padding:4px}
+.sl-month-table td{height:auto}
+.sl-month-table .sl-day{min-height:0;padding:3px;line-height:1.2}
+.sl-month-table .sl-week-count b,.sl-month-table .sl-week-count span{margin:0;line-height:1.3}
+.sl-month-table .sl-event{margin-top:2px;padding:2px}
+.sl-month-table .sl-event-names{grid-template-columns:minmax(0,1fr);row-gap:1px;margin-top:2px}
+.sl-month-table td:nth-child(2) .sl-event-names,.sl-month-table td:last-child .sl-event-names{gap:1px 2px}
+.sl-month-table .sl-event-student{padding:1px 2px;line-height:1.15;font-size:11px;border-radius:2px}
+.sl-month-table .sl-event-meta{display:inline;font-size:9px;font-weight:400;line-height:inherit;margin:0 0 0 2px;white-space:nowrap}
+.sl-month-table .sl-event-english{display:block;font-size:9px;font-weight:400;line-height:1.1;margin:0;white-space:normal;overflow-wrap:anywhere;opacity:.9}
+@media print{
+  .student-shell .sl-month.cal-wrap{padding:0;border:0;overflow:visible}
+  .sl-month-table th{padding:2px}
+  .sl-month-table .sl-day{padding:2px}
+  .sl-month-table .sl-event-student{font-size:9px;padding:0 1px;break-inside:avoid}
+  .sl-month-table .sl-event-meta{font-size:7.5px;margin-left:1px}
+  .sl-month-table .sl-event-english{font-size:8px}
+}
