@@ -33,9 +33,20 @@ export default function SpeakingCheck(){
  async function guard(fn:()=>Promise<void>){if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');try{await fn();}catch(e){setError(e instanceof Error?e.message:'연결을 확인하고 다시 시도해 주세요.');}finally{busyRef.current=false;if(mounted.current)setBusy(false);}}
  async function play(question:SpeakingQuestion){
   stopVoice();setError('');setSpeaking(true);const run=voiceRun.current;
-  const tracks=[{url:question.audio,text:question.prompt,lang:'en-US'},...(question.image?[{url:'/speaking-check/audio/picture-ko.mp3',text:question.ko,lang:'ko-KR'}]:[])];
+  const tracks = [{url: question.audio, rate: 0.96}];
+  if (question.image) tracks.push({url: '/speaking-check/audio/picture-ko.mp3', rate: 1});
+
   for(const track of tracks){if(run!==voiceRun.current)break;try{
-    await new Promise<void>((resolve,reject)=>{const a=new Audio(track.url);voice.current=a;a.onended=()=>resolve();a.onerror=()=>reject(new Error('audio'));void a.play().catch(reject);});
+    await new Promise<void>((resolve,reject)=>{
+     const audio = new Audio(track.url);
+     audio.defaultPlaybackRate = track.rate;
+     audio.playbackRate = track.rate;
+     audio.preservesPitch = true;
+     voice.current = audio;
+     audio.onended = () => resolve();
+     audio.onerror = () => reject(new Error('audio'));
+     void audio.play().catch(reject);
+    });
    }catch{if(run!==voiceRun.current)break;setNotice('음성 재생을 다시 눌러 주세요. 소리가 안 나면 기기의 소리 설정을 확인해 주세요.');break;}}
   if(run===voiceRun.current)setSpeaking(false);
  }
@@ -86,7 +97,7 @@ export default function SpeakingCheck(){
  {q.word&&<div className={css.word}>{q.word}</div>}
  <div className={css.controls}>{recording?<button className={css.recording} onClick={stopRecord}>■ 녹음 끝내기 · {seconds} / 90초</button>:<button disabled={busy||speaking} onClick={()=>void record()}>● {clip?'다시 녹음하기':'내 목소리 녹음하기'}</button>}{clip&&<audio controls src={clip.url}/>}</div>
  <p className={css.small}>{recording?'편하게 말한 뒤 녹음 끝내기를 눌러 주세요.':speaking?'드림이의 안내가 끝나면 녹음을 시작해요.':clip?'내 목소리를 들어보고 다음으로 넘어가요.':'생각할 시간이 필요하면 천천히 준비해도 좋아요.'}</p>
- <div className={css.actions}><button className={css.textButton} disabled={busy||recording||speaking} onClick={()=>save('skipped')}>잘 모르겠어요</button><button className={css.primary} disabled={!clip||busy||recording||speaking} onClick={()=>save('recorded')}>{busy?'녹음 저장 중…':index===9?'저장하고 확인하기 →':'저장하고 Next →'}</button></div></section>}
+ <div className={css.actions}><button className={css.skipButton} disabled={busy||recording||speaking} onClick={()=>save('skipped')}>잘 모르겠어요</button><button className={css.primary} disabled={!clip||busy||recording||speaking} onClick={()=>save('recorded')}>{busy?'녹음 저장 중…':index===9?'저장하고 확인하기 →':'저장하고 Next →'}</button></div></section>}
  {screen==='review'&&session&&<section className={css.card}><h1>이제 선생님께 보내볼까요?</h1><p>녹음한 답변 {session.answers.filter(a=>a.kind==='recorded').length}개 · 잘 모르겠어요 {session.answers.filter(a=>a.kind==='skipped').length}개</p><div className={css.review}>{session.questions.map((x,i)=><button key={x.id} disabled={busy} onClick={()=>{reviewReturn.current=true;goQuestion(session,i);}}><span>{i+1}. {categories[x.kind]} {x.word||''}</span><span>{session.answers.find(a=>a.question_id===x.id)?.kind==='recorded'?'녹음됨 · 다시 답하기':'모름 · 다시 답하기'}</span></button>)}</div><button className={css.primary} disabled={busy||session.answers.length!==10} onClick={()=>void guard(async()=>{await api({action:'submit',id:session.id});setScreen('done');setSession({...session,status:'submitted'});})}>{busy?'제출 중…':'선생님께 제출하기 →'}</button></section>}
  {screen==='done'&&session&&<section className={css.card}><img className={css.hero} src="/learning/tree-house/dreamy-wave.webp" alt="드림이"/><span className={css.eyebrow}>THANK YOU!</span><h1>{session.name}, 잘했어요!</h1><p>답변이 아카데미에 전달되었어요.<br/>선생님이 확인하고 아이에게 맞는 수업을 준비할게요.</p><p className={css.small}>접수번호: {session.id}</p><button onClick={reset}>다른 아이도 참여하기</button></section>}
  </div><footer className={css.footer}>DREAM ACADEMY · 아이의 첫 이야기를 기다려요.</footer></main>;

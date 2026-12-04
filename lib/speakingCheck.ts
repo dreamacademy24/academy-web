@@ -1,5 +1,5 @@
 export type SpeakingQuestion={id:string;kind:string;group:string;prompt:string;ko:string;source:string;word:string|null;image:string|null;audio:string};
-export const SPEAKING_VERSION='purple-scan-20261204-v2';
+export const SPEAKING_VERSION='purple-scan-20261204-v3';
 export const questionBank:SpeakingQuestion[]=[
   {
     "id": "home",
@@ -229,7 +229,7 @@ export const questionBank:SpeakingQuestion[]=[
     "ko": "그림에 대해 영어로 설명해 보세요. 보이는 대로 이야기해 주세요.",
     "source": "PDF p4 · Task 3",
     "word": null,
-    "image": "/speaking-check/compare-cities.png",
+    "image": "/speaking-check/compare-cities-v2.webp",
     "audio": "/speaking-check/audio/compare.mp3"
   },
   {
@@ -240,7 +240,7 @@ export const questionBank:SpeakingQuestion[]=[
     "ko": "그림에 대해 영어로 설명해 보세요. 보이는 대로 이야기해 주세요.",
     "source": "PDF p5 · Scenario 2",
     "word": null,
-    "image": "/speaking-check/lost-mom.png",
+    "image": "/speaking-check/lost-mom-v2.webp",
     "audio": "/speaking-check/audio/lost-mom.mp3"
   }
 ];

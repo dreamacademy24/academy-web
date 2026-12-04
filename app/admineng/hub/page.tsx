@@ -140,7 +140,7 @@ export default function EngHubPage() {
   }
 
   const cards = [
-    { icon: "🎙", title: "Pre-arrival Speaking", desc: "Listen to student recordings · Prepare lessons", href: "/admineng/speaking-check" },
+    { icon: "🎙", title: "스피킹 테스트 확인", desc: "Speaking Test Review · Student recordings", href: "/admineng/speaking-check" },
     ...(staff&&expenseAccount===staff.username?[{icon:'EXP',title:'Expenses',desc:'Add expense · My submissions · Classification guide',href:'/admineng/expenses'}]:[]),
     ...(staff && certificateAccount === staff.username ? [{ icon: "📜", title: "Certificates", desc: "Admission letters · Forms · Print / PDF", href: "/admineng/certificates" }] : []),
     { icon: "ME", title: "Personal profile · Pay", desc: "My details · Timecard · Send to HR · Payslips", href: "/admineng/my-profile" },
@@ -249,8 +249,8 @@ export default function EngHubPage() {
 
       {pwOpen && <StaffPasswordModal force={pwForce} onClose={() => { setPwOpen(false); setPwForce(false); }} />}
       <nav className="hub-grid" aria-label="Staff menu">
-        {cards.map((c, i) => c.href === "/admineng/expenses" ? (
-          <a key="expenses" className="hub-card" href={c.href} aria-label="Expenses" style={{position:"relative",textDecoration:"none"}}>
+        {cards.map((c, i) => ["/admineng/expenses", "/admineng/speaking-check"].includes(c.href) ? (
+          <a key={c.href} className="hub-card" href={c.href} aria-label={c.title} style={{position:"relative",textDecoration:"none"}}>
             <div className="ic">{c.icon}</div>
             <div className="tx"><h2>{c.title}</h2><p>{c.desc}</p></div>
           </a>
