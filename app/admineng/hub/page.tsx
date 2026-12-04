@@ -149,6 +149,7 @@ export default function EngHubPage() {
     { icon: "🗓", title: "Class Schedule", desc: "By teacher · By student · Print", href: "/admineng/class-schedule" },
     { icon: "🎧", title: "Online Class", desc: "Attendance · Weekly Schedule", href: "/admin/online-class-attendance" },
     { icon: "🎓", title: "Tutor Classes", desc: "Requests · My Schedule · Weekly", href: "/admineng/tutor-class" },
+    { icon: "🖨️", title: "Student Name Print", desc: "Review names · A4 landscape · 3 labels per sheet", href: "/admineng/student-name-print" },
     { icon: "📅", title: "Student Calendar", desc: "Weekly schedule · New in · Graduation", href: "/admineng/student-calendar" },
     { icon: "🌿", title: "After School / Field Trip", desc: "Weekly prep — class · house · students", href: "/admineng/afterschool" },
     { icon: "💼", title: "Workspace", desc: "Shared projects · My tasks · Comments", href: "/admineng/workspace" },

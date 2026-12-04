@@ -59,6 +59,7 @@ const NAV: { title: string; items: Item[] }[] = [
     { label: "식단생성", href: "/admin/mori" },
   ]},
   { title: "현지직원", items: [
+    { label: "Student Name Print", href: "/admineng/student-name-print" },
     { label: "Local Staff Hub", href: "/admineng/hub", ext: true },
     { label: "Expenses", href: "/admineng/expenses", expenseScope: "submit" },
     { label: "Shuttle Schedule", href: "/ashuttle", ext: true },
