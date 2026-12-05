@@ -11,7 +11,7 @@ import { toastOk, toastErr } from "@/lib/toast";
 import { shuttleMonthKeys, SHUTTLE_SPECIAL_MSG, type ShSlot } from "@/lib/shuttleTours";
 
 import { usePublishedShuttle } from "@/lib/usePublishedShuttle";
-import { ANJO_SATURDAY_PRESENTATION, ILCORSO_APPLICATION_NAME, readIlCorsoBoardings } from "@/lib/shuttleRoute";
+import { ANJO_SATURDAY_PRESENTATION, ILCORSO_APPLICATION_NAME, readFixedShuttleBoarding, readIlCorsoBoardings } from "@/lib/shuttleRoute";
 
 function slotSlug(name: string): string {
   if (name.startsWith('H-Mart')) return 'hmart';
@@ -210,10 +210,11 @@ export default function PortalShuttlePage() {
     setAccordionState((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  function ilCorsoBoarding(tourName: string, route: string | undefined, date: string) {
+  function applicationBoarding(tourName: string, displayName: string | undefined, route: string | undefined, date: string) {
     const stops = readIlCorsoBoardings(tourName, route);
     const lodging = bookingMeta ? resolveComboAccom(bookingMeta, date).segType : null;
-    const pickup = lodging === "jaypark" || lodging === "dreamhouse" ? stops?.[lodging] : undefined;
+    const ilCorsoPickup = lodging === "jaypark" || lodging === "dreamhouse" ? stops?.[lodging] : undefined;
+    const pickup = ilCorsoPickup ?? readFixedShuttleBoarding(tourName, displayName, route);
     return { stops, pickup };
   }
 
@@ -253,7 +254,7 @@ export default function PortalShuttlePage() {
         return "드림센터"; // dreamhouse
       };
       const rows = selectedTours.map(t => {
-        const { pickup } = ilCorsoBoarding(t.tourName, t.route, t.date);
+        const { pickup } = applicationBoarding(t.tourName, t.displayName, t.route, t.date);
         return {
           booking_id: session.booking_id,
           portal_name: session.guest_name,
@@ -598,7 +599,7 @@ export default function PortalShuttlePage() {
                                 const isWeekend = item.dayLabel.includes('(토)') || item.dayLabel.includes('(일)');
                                 const isMulti = item.slots.length > 1;
                                 return item.slots.map((sl, si) => {
-                                  const { stops, pickup } = ilCorsoBoarding(sl.name, sl.route, item.dateStr);
+                                  const { stops, pickup } = applicationBoarding(sl.name, sl.displayName, sl.route, item.dateStr);
                                   return (
                                   <label key={`${item.dateStr}-${si}`} className={`schedule-item${isWeekend ? ' weekend' : ''}`}>
                                     <input
@@ -673,7 +674,7 @@ export default function PortalShuttlePage() {
                         const dt = new Date(t.date + "T00:00:00");
                         const dow = isNaN(dt.getTime()) ? "" : ["일","월","화","수","목","금","토"][dt.getDay()];
                         const md = isNaN(dt.getTime()) ? t.date : `${dt.getMonth()+1}/${dt.getDate()}`;
-                        const { stops, pickup } = ilCorsoBoarding(t.tourName, t.route, t.date);
+                        const { stops, pickup } = applicationBoarding(t.tourName, t.displayName, t.route, t.date);
                         return (
                           <div key={t.value} style={{display:"flex", alignItems:"center", gap:10, padding:"10px 12px", background:"#eff6ff", border:"1px solid #bfdbfe", borderRadius:10}}>
                             <div style={{flex:1, minWidth:0}}>

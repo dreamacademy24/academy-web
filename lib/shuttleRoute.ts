@@ -10,6 +10,13 @@ export const ANJO_SATURDAY_PRESENTATION = {
   route: '13:00 드림센터 출발 → SM씨사이드몰 도착 → 안조월드 도착 → 20:00 안조월드 출발 → 드림센터 도착',
 };
 
+export function readFixedShuttleBoarding(tourName: string, displayName?: string, route?: string) {
+  if (tourName !== '리조트 드랍 셔틀' && displayName !== ANJO_SATURDAY_PRESENTATION.displayName) return null;
+  const firstStop = route?.split('→', 1)[0].trim();
+  const departure = firstStop?.match(/^((?:[01]\d|2[0-3]):[0-5]\d)\s+(드림하우스|드림센터)\s+출발$/);
+  return departure ? { time: departure[1], place: departure[2] } : null;
+}
+
 export function readIlCorsoBoardings(tourName: string, route?: string) {
   if (tourName !== ILCORSO_APPLICATION_NAME || !route) return null;
   const [first, second] = route.split(/\s*→\s*/);
